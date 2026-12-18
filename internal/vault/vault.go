@@ -1,8 +1,9 @@
 // Package vault implements the key hierarchy that protects financial data.
 //
-// Every user owns a random 256-bit data key (DEK). All records and documents
-// are encrypted with it (AES-256-GCM). The DEK itself is stored only in
-// wrapped form:
+// Every user owns a random 256-bit data key (DEK). It protects the user's
+// private key, which opens the keys of the areas and households the user may
+// read (share.go); those encrypt records and documents (AES-256-GCM). The DEK
+// itself is stored only in wrapped form:
 //
 //	password      → argon2id → HKDF (salted with the server key) → wraps the DEK
 //	recovery key  →            HKDF (salted with the server key) → wraps the DEK
@@ -14,6 +15,7 @@
 package vault
 
 import (
+	"bytes"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -23,6 +25,7 @@ import (
 	"crypto/subtle"
 	"encoding/base32"
 	"errors"
+	"slices"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
@@ -166,11 +169,6 @@ func Open(key, sealed []byte, context string) ([]byte, error) {
 const padBlock = 512
 
 func SealJSON(key, doc []byte, context string) ([]byte, error) {
-	n := (len(doc)/padBlock + 1) * padBlock
-	padded := make([]byte, n)
-	copy(padded, doc)
-	for i := len(doc); i < n; i++ {
-		padded[i] = ' '
-	}
-	return Seal(key, padded, context)
+	padding := bytes.Repeat([]byte(" "), padBlock-len(doc)%padBlock)
+	return Seal(key, slices.Concat(doc, padding), context)
 }

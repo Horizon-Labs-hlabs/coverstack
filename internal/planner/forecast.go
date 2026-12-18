@@ -118,7 +118,7 @@ func Forecast(l *Ledger, accounts []Account, from Date, n int) []Month {
 			balance += b.AmountCents
 		}
 	}
-	out := make([]Month, 0, n)
+	out := []Month{}
 	for i := range n {
 		start := from.AddMonths(i)
 		end := from.AddMonths(i + 1).AddDays(-1)

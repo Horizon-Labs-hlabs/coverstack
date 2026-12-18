@@ -165,7 +165,7 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 					panic(v)
 				}
 				// Only the type: a panic value could carry decrypted data.
-				slog.Error("panic", "method", r.Method, "path", r.URL.Path, "type", typeName(v))
+				slog.Error("panic", "route", r.Pattern, "type", typeName(v))
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal", "message": "internal error"})
 			}
 		}()

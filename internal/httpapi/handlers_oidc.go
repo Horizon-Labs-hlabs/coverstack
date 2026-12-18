@@ -136,7 +136,13 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx, query := r.Context(), r.URL.Query()
 	if e := query.Get("error"); e != "" {
-		slog.Warn("oidc sign-in refused by the provider", "code", truncate(e, 60))
+		code := "other" // anybody can call this URL: only known codes reach the log
+		for _, known := range []string{"access_denied", "invalid_request", "invalid_scope", "unauthorized_client", "server_error", "temporarily_unavailable"} {
+			if e == known {
+				code = known
+			}
+		}
+		slog.Warn("oidc sign-in refused by the provider", "code", code)
 		return to("error=oidc")
 	}
 	id, err := s.oidc.Finish(ctx, s.now(), st, query.Get("state"), query.Get("code"))
