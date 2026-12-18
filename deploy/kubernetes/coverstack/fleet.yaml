@@ -15,7 +15,7 @@ helm:
     image:
       tag: latest
       # Written by the release workflow after every release.
-      digest: ""
+      digest: "sha256:f4d973c8f215c40aaef5be90feb7342ca3a9dd82fb3f07b377b525bd2a8bad55"
     config:
       baseURL: ""
       trustedProxies: ""
