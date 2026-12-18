@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+### Changed
+- The image is now signed with cosign and has a build provenance attestation.
+- The server log holds the route instead of the full path, and only known error codes of the identity provider.
+
 ## [0.1.0] - 2026-12-18
 
 First release.
