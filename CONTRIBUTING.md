@@ -23,16 +23,17 @@ scripts/web.sh tsc --noEmit           # any tool of the web app (after pnpm inst
 |---|---|
 | `cmd/coverstack` | entry point and commands |
 | `internal/vault` | key hierarchy and encryption |
-| `internal/auth` | tokens, password rules, TOTP, rate limits |
-| `internal/planner` | contracts, due dates, forecast (pure functions) |
+| `internal/auth` | tokens, password rules, TOTP, OIDC, rate limits |
+| `internal/planner` | contracts, due dates, forecast, shared costs and budgets (pure functions) |
 | `internal/httpapi` | routes, middleware, handlers |
 | `internal/db/migrations` | SQL migrations, embedded and applied on start |
 | `web/` | React single-page app, embedded into the binary |
-| `deploy/` | Docker Compose |
+| `deploy/` | Docker Compose, Helm chart and Fleet bundles |
 
 ## Guidelines
 
 - **User data is encrypted.** New fields belong in the encrypted record, not in a column. Nothing personal in logs.
+- **Access:** load records through the helpers in `internal/httpapi/spaces.go`. They check who may read and who may write.
 - **Dependencies:** standard library first. A new dependency needs a good reason – see [docs/dependencies.md](docs/dependencies.md).
 - **Money** is an integer number of cents, **dates** are calendar days without a time zone.
 - **Migrations:** never edit a released one, add a new `000N_description.sql`.

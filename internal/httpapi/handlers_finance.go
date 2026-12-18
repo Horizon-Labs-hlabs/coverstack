@@ -13,16 +13,47 @@ type finances struct {
 	Contracts []planner.Contract `json:"contracts"`
 	Plans     []planner.Plan     `json:"plans"`
 	Accounts  []planner.Account  `json:"accounts"`
+	Shared    []planner.Shared   `json:"shared"`
 }
 
+func (f *finances) ledger(p *Principal) *planner.Ledger {
+	return &planner.Ledger{User: p.UserID, Contracts: f.Contracts, Plans: f.Plans, Shared: f.Shared}
+}
+
+// finances loads everything that counts for the user: the own areas and the
+// shared spaces they have joined. Areas others merely let them read stay out.
 func (s *Server) finances(ctx context.Context, p *Principal) (f finances, err error) {
-	if f.Contracts, err = load[planner.Contract](ctx, s, p, "contract"); err != nil {
-		return f, err
-	}
-	if f.Plans, err = load[planner.Plan](ctx, s, p, "plan"); err != nil {
-		return f, err
-	}
-	f.Accounts, err = load[planner.Account](ctx, s, p, "account")
+	err = s.view(ctx, func(q querier) error {
+		own, err := s.spaces(ctx, q, p, noLock, `s.owner_id = $1 AND s.area <> 'shared'`)
+		if err != nil {
+			return err
+		}
+		if f.Contracts, err = load[planner.Contract](ctx, q, "contract", own...); err != nil {
+			return err
+		}
+		if f.Plans, err = load[planner.Plan](ctx, q, "plan", own...); err != nil {
+			return err
+		}
+		if f.Accounts, err = load[planner.Account](ctx, q, "account", own...); err != nil {
+			return err
+		}
+		shared, err := s.spaces(ctx, q, p, noLock, `s.area = 'shared' AND m.accepted`)
+		if err != nil || len(shared) == 0 {
+			return err
+		}
+		people, err := members(ctx, q, p.UserID)
+		if err != nil {
+			return err
+		}
+		for _, sp := range shared {
+			x, err := loadShared(ctx, q, sp, people[sp.ID])
+			if err != nil {
+				return err
+			}
+			f.Shared = append(f.Shared, x)
+		}
+		return nil
+	})
 	return f, err
 }
 
@@ -41,20 +72,23 @@ func (s *Server) forecast(w http.ResponseWriter, r *http.Request) error {
 			return errBad("invalid_value", "from must be YYYY-MM")
 		}
 	}
-	f, err := s.finances(r.Context(), principal(r))
+	p := principal(r)
+	f, err := s.finances(r.Context(), p)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, 200, planner.Forecast(f.Contracts, f.Plans, f.Accounts, from, n))
+	writeJSON(w, 200, planner.Forecast(f.ledger(p), f.Accounts, from, n))
 	return nil
 }
 
 // GET /api/overview – everything the start page shows.
 func (s *Server) overview(w http.ResponseWriter, r *http.Request) error {
-	f, err := s.finances(r.Context(), principal(r))
+	p := principal(r)
+	f, err := s.finances(r.Context(), p)
 	if err != nil {
 		return err
 	}
+	l := f.ledger(p)
 	today := planner.Today(s.now())
 	counts := map[string]int{}
 	for _, c := range f.Contracts {
@@ -72,12 +106,13 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) error {
 	}
 	writeJSON(w, 200, map[string]any{
 		"today":     today,
-		"months":    planner.Forecast(f.Contracts, f.Plans, f.Accounts, today, 12),
-		"upcoming":  planner.Bookings(f.Contracts, f.Plans, today, today.AddDays(30)),
-		"deadlines": planner.Deadlines(f.Contracts, today, 120),
+		"months":    planner.Forecast(l, f.Accounts, today, 12),
+		"upcoming":  l.Bookings(today, today.AddDays(30)),
+		"deadlines": l.Deadlines(today, 120),
 		"counts":    counts,
 		"accounts":  len(f.Accounts),
 		"plans":     len(f.Plans),
+		"shared":    len(f.Shared),
 		"assets":    assets,
 		"debts":     debts,
 	})

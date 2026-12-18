@@ -5,11 +5,12 @@ import { ArrowLeft, Check as Tick, Download, ExternalLink, FileText, Mail, Penci
 import { del, get, upload, type Contract, type Doc } from "../lib/api";
 import { addMonths, day, fileSize, money, nextDue, perYear, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
-import { isEnded, newContract, useDelete, useRecords } from "../lib/records";
+import { isEnded, newContract, useDelete, usePlace, useRecords } from "../lib/records";
 import { ContractForm } from "../components/ContractForm";
 import { Badge, Button, Card, Empty, ErrorBox, KV, PageHeader, Spinner, toast, useConfirm } from "../components/ui";
 
 export function InsurancePage() {
+  const { id: space } = usePlace();
   const q = useRecords("contracts");
   const [add, setAdd] = useState(false);
   const [search, setSearch] = useState("");
@@ -22,11 +23,11 @@ export function InsurancePage() {
   const year = all.filter((c) => !isEnded(c, now) && c.interval > 0).reduce((a, c) => a + perYear(c), 0);
   return (
     <>
-      <PageHeader kicker={t("nav.protect")} title={t("ins.title")} sub={all.length > 0 && t("c.perYear", { amount: money(year) })}
+      {!space && <PageHeader kicker={t("nav.protect")} title={t("ins.title")} sub={all.length > 0 && t("c.perYear", { amount: money(year) })}
         actions={<>{all.length > 3 && <input type="search" className="input !w-[200px]" placeholder={t("ins.search")} aria-label={t("ins.search")} value={search} onChange={(e) => setSearch(e.target.value)} />}
-          <Button variant="primary" icon={<Plus size={15} />} onClick={() => setAdd(true)}>{t("add.insurance")}</Button></>} />
+          <Button variant="primary" icon={<Plus size={15} />} onClick={() => setAdd(true)}>{t("add.insurance")}</Button></>} />}
       <ErrorBox error={q.error} />
-      {all.length === 0 && !q.error && <Card><Empty icon={<ShieldCheck size={34} />}>{t("ins.empty")}</Empty></Card>}
+      {all.length === 0 && !q.error && <Card><Empty icon={<ShieldCheck size={34} />}>{t(space ? "con.empty" : "ins.empty")}</Empty></Card>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((c) => {
           const due = nextDue(c, now);
@@ -60,12 +61,14 @@ function cancelBy(c: Contract, now: string): string | null {
 }
 
 export function InsuranceDetailPage() {
+  const { base, writable, id: space } = usePlace();
+  const list = base || "/insurance";
   const { id } = useParams();
   const nav = useNavigate();
   const q = useRecords("contracts");
   const [edit, setEdit] = useState(false);
   const confirm = useConfirm();
-  const remove = useDelete("contracts", () => { toast.ok(t("deleted")); nav("/insurance"); });
+  const remove = useDelete("contracts", () => { toast.ok(t("deleted")); nav(list); });
   const c = q.data?.find((x) => x.id === id);
   if (q.isLoading) return <Spinner />;
   if (!c) return <Empty>{q.error ? <ErrorBox error={q.error} /> : t("ins.notFound")}</Empty>;
@@ -73,9 +76,9 @@ export function InsuranceDetailPage() {
   const tel = (v: string) => v && <a className="inline-flex items-center gap-1.5 text-brand-deep dark:text-brand-lite" href={"tel:" + v.replace(/[^\d+]/g, "")}><Phone size={13} />{v}</a>;
   return (
     <>
-      <Link to="/insurance" className="mb-3 inline-flex items-center gap-1 text-[12.5px] text-fg-soft hover:text-fg"><ArrowLeft size={14} /> {t("nav.insurance")}</Link>
+      <Link to={list} className="mb-3 inline-flex items-center gap-1 text-[12.5px] text-fg-soft hover:text-fg"><ArrowLeft size={14} /> {t(space ? "back" : "nav.insurance")}</Link>
       <PageHeader kicker={tx("cat." + c.category)} title={c.name} sub={c.provider}
-        actions={<><Button icon={<Pencil size={14} />} onClick={() => setEdit(true)}>{t("edit")}</Button>
+        actions={writable && <><Button icon={<Pencil size={14} />} onClick={() => setEdit(true)}>{t("edit")}</Button>
           <Button variant="danger" aria-label={t("delete")} icon={<Trash2 size={14} />} loading={remove.isPending} onClick={async () => { if (await confirm.ask(t("confirm.delete", { name: c.name }))) remove.mutate(c.id); }} /></>} />
       <ErrorBox error={remove.error} />
       <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
@@ -123,6 +126,7 @@ export function InsuranceDetailPage() {
 
 function Documents({ contract }: { contract: string }) {
   const qc = useQueryClient();
+  const { writable } = usePlace();
   const file = useRef<HTMLInputElement>(null);
   const key = ["documents", contract];
   const q = useQuery({ queryKey: key, queryFn: () => get<Doc[]>(`/contracts/${contract}/documents`) });
@@ -131,15 +135,15 @@ function Documents({ contract }: { contract: string }) {
   const up = useMutation({ mutationFn: async (files: File[]) => { for (const f of files) await upload<Doc>(`/contracts/${contract}/documents`, f); }, onSettled: refresh });
   const rm = useMutation({ mutationFn: (id: string) => del("/documents/" + id), onSettled: refresh, onError: toast.err });
   return (
-    <Card title={t("c.documents")} pad={false} actions={<Button size="sm" loading={up.isPending} icon={<Upload size={14} />} onClick={() => file.current?.click()}>{t("c.upload")}</Button>}>
+    <Card title={t("c.documents")} pad={false} actions={writable && <Button size="sm" loading={up.isPending} icon={<Upload size={14} />} onClick={() => file.current?.click()}>{t("c.upload")}</Button>}>
       <input ref={file} type="file" hidden multiple accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) up.mutate(files); }} />
       {up.error && <div className="p-3"><ErrorBox error={up.error} /></div>}
-      {!q.data?.length ? <Empty icon={<FileText size={26} />}>{q.error ? <ErrorBox error={q.error} /> : t("c.noDocs")}</Empty> : <div>{q.data.map((d) => (
+      {!q.data?.length ? <Empty icon={<FileText size={26} />}>{q.error ? <ErrorBox error={q.error} /> : t(writable ? "c.noDocs" : "con.empty")}</Empty> : <div>{q.data.map((d) => (
         <div key={d.id} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
           <FileText size={16} className="shrink-0 text-fg-soft" />
           <span className="min-w-0 flex-1"><span className="block truncate">{d.name}</span><span className="block text-[12px] text-fg-soft">{fileSize(d.size)} · {day(d.created_at)}</span></span>
           <a href={"/api/documents/" + d.id} download className="rounded-md p-2 text-fg-soft hover:bg-brand/10 hover:text-fg" title={t("c.download")} aria-label={`${t("c.download")}: ${d.name}`}><Download size={15} /></a>
-          <Button size="sm" variant="ghost" aria-label={`${t("delete")}: ${d.name}`} icon={<Trash2 size={15} />} onClick={async () => { if (await confirm.ask(t("confirm.delete", { name: d.name }))) rm.mutate(d.id); }} />
+          {writable && <Button size="sm" variant="ghost" aria-label={`${t("delete")}: ${d.name}`} icon={<Trash2 size={15} />} onClick={async () => { if (await confirm.ask(t("confirm.delete", { name: d.name }))) rm.mutate(d.id); }} />}
         </div>
       ))}</div>}
       {confirm.node}

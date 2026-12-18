@@ -121,6 +121,7 @@ type Contract struct {
 	ClaimsPhone     string     `json:"claims_phone"`
 	Portal          string     `json:"portal"`
 	Notes           string     `json:"notes"`
+	PaidBy          string     `json:"paid_by"` // shared spaces only: member whose account pays
 }
 
 type PlanItem struct {
@@ -138,6 +139,7 @@ type Plan struct {
 	End      Date       `json:"end"`
 	Items    []PlanItem `json:"items"`
 	Notes    string     `json:"notes"`
+	PaidBy   string     `json:"paid_by"` // shared spaces only
 }
 
 type Account struct {
@@ -205,6 +207,7 @@ func (c *Contract) Validate() error {
 		text("claims_phone", &c.ClaimsPhone, 40, false),
 		text("portal", &c.Portal, 500, false),
 		text("notes", &c.Notes, 5000, false),
+		text("paid_by", &c.PaidBy, 36, false),
 	}
 	for i := range c.Coverages {
 		errs = append(errs, text("coverages", &c.Coverages[i].Title, 200, true), text("coverages", &c.Coverages[i].Limit, 120, false))
@@ -250,6 +253,7 @@ func (p *Plan) Validate() error {
 		oneOf("category", p.Category, "holiday", "purchase", "event", "other"),
 		text("name", &p.Name, 120, true),
 		text("notes", &p.Notes, 5000, false),
+		text("paid_by", &p.PaidBy, 36, false),
 	}
 	for i := range p.Items {
 		it := &p.Items[i]

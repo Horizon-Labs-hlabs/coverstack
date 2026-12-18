@@ -17,11 +17,11 @@ critical vulnerability in Coverstack or one of its dependencies.
 
 ## What we do to stay secure
 
-- Few dependencies: 2 direct Go modules, 7 npm packages in the browser. See [docs/dependencies.md](docs/dependencies.md).
+- Few dependencies: 4 direct Go modules, 7 npm packages in the browser. See [docs/dependencies.md](docs/dependencies.md).
 - CI runs on every change and daily: `govulncheck`, `pnpm audit`, Trivy (fails from MEDIUM), gitleaks, golangci-lint with gosec.
 - CI signs up a test account, fills it and searches a database dump for plaintext.
 - npm supply chain: lockfile with integrity hashes, no install scripts, 7 days minimum release age, no provenance downgrades.
 - Actions and container images are pinned by hash.
-- Release images come with an SBOM (SPDX), build provenance and a keyless cosign signature.
+- Release images come with an SBOM (SPDX). Releases of the public repository also have build provenance and a keyless cosign signature.
 
 Architecture, threat model and known limits: [docs/security.md](docs/security.md).

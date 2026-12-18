@@ -32,9 +32,21 @@ type Principal struct {
 	TOTPEnabled bool
 	MFAPending  bool
 	MustEnroll  bool
+	OIDC        bool // this session was opened through the identity provider
+	OIDCLinked  bool
 	SessionHash []byte
 	dek         []byte
+	private     *vault.PrivateKey // opens the keys of the user's spaces
 }
+
+// stage says how far a sign-in has come.
+type stage int
+
+const (
+	codePending stage = iota // password correct, second factor missing
+	signedIn
+	viaOIDC
+)
 
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -79,7 +91,7 @@ func (s *Server) setCookie(w http.ResponseWriter, token string, maxAge int) {
 
 // createSession issues a fresh session and replaces the one the browser sent,
 // if any. The data key is wrapped with a key only the browser can derive.
-func (s *Server) createSession(ctx context.Context, q querier, w http.ResponseWriter, r *http.Request, userID string, dek []byte, mfaPending bool) error {
+func (s *Server) createSession(ctx context.Context, q querier, w http.ResponseWriter, r *http.Request, userID string, dek []byte, st stage) error {
 	if c, err := r.Cookie(s.cookieName()); err == nil && c.Value != "" {
 		if _, err := q.Exec(ctx, `DELETE FROM sessions WHERE id_hash=$1`, auth.HashToken(c.Value)); err != nil {
 			return err
@@ -87,16 +99,16 @@ func (s *Server) createSession(ctx context.Context, q querier, w http.ResponseWr
 	}
 	token := auth.RandomToken()
 	life := s.cfg.SessionMax
-	if mfaPending {
+	if st == codePending {
 		life = 5 * time.Minute
 	}
 	sealed, err := vault.Seal(s.keys.SessionKey(token), dek, "session:"+userID)
 	if err != nil {
 		return err
 	}
-	if _, err := q.Exec(ctx, `INSERT INTO sessions(id_hash, user_id, mfa_pending, dek, expires_at, ip, user_agent)
-		VALUES ($1,$2,$3,$4,now() + make_interval(secs => $5),$6,$7)`,
-		auth.HashToken(token), userID, mfaPending, sealed, life.Seconds(), clientIPFrom(r), truncate(r.UserAgent(), 300)); err != nil {
+	if _, err := q.Exec(ctx, `INSERT INTO sessions(id_hash, user_id, mfa_pending, oidc, dek, expires_at, ip, user_agent)
+		VALUES ($1,$2,$3,$4,$5,now() + make_interval(secs => $6),$7,$8)`,
+		auth.HashToken(token), userID, st == codePending, st == viaOIDC, sealed, life.Seconds(), clientIPFrom(r), truncate(r.UserAgent(), 300)); err != nil {
 		return err
 	}
 	s.setCookie(w, token, int(life.Seconds()))
@@ -119,12 +131,12 @@ func (s *Server) authenticate(r *http.Request) (*Principal, error) {
 	}
 	p := Principal{SessionHash: auth.HashToken(c.Value)}
 	var stale bool
-	var sealed []byte
-	err = s.db.QueryRow(ctx, `SELECT u.id::text, u.username, u.role, u.totp_enabled, s.mfa_pending, s.dek, s.last_seen_at < now() - interval '1 minute'
+	var sealed, private []byte
+	err = s.db.QueryRow(ctx, `SELECT u.id::text, u.username, u.role, u.totp_enabled, u.oidc_subject IS NOT NULL, s.oidc, s.mfa_pending, u.private_key, s.dek, s.last_seen_at < now() - interval '1 minute'
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.id_hash = $1 AND s.expires_at > now() AND s.last_seen_at > now() - make_interval(secs => $2) AND NOT u.disabled`,
 		p.SessionHash, s.cfg.SessionIdle.Seconds()).
-		Scan(&p.UserID, &p.Username, &p.Role, &p.TOTPEnabled, &p.MFAPending, &sealed, &stale)
+		Scan(&p.UserID, &p.Username, &p.Role, &p.TOTPEnabled, &p.OIDCLinked, &p.OIDC, &p.MFAPending, &private, &sealed, &stale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -134,7 +146,22 @@ func (s *Server) authenticate(r *http.Request) (*Principal, error) {
 	if p.dek, err = vault.Open(s.keys.SessionKey(c.Value), sealed, "session:"+p.UserID); err != nil {
 		return nil, nil //nolint:nilerr // server key changed: the session is worthless, sign in again
 	}
-	p.MustEnroll = s.cfg.RequireMFA && !p.TOTPEnabled
+	// The identity provider stands for the second factor as long as the account is linked.
+	p.OIDC = p.OIDC && p.OIDCLinked
+	p.MustEnroll = s.cfg.RequireMFA && !p.TOTPEnabled && !p.OIDC
+	if !p.MFAPending {
+		if private == nil { // first sign-in, or the first one since version 0002 of the schema
+			if err := s.ensureVault(ctx, p.UserID, p.dek); err != nil {
+				return nil, err
+			}
+			if err := s.db.QueryRow(ctx, `SELECT private_key FROM users WHERE id=$1`, p.UserID).Scan(&private); err != nil {
+				return nil, err
+			}
+		}
+		if p.private, err = vault.OpenPrivateKey(p.UserID, p.dek, private); err != nil {
+			return nil, err
+		}
+	}
 	if stale {
 		_, _ = s.db.Exec(ctx, `UPDATE sessions SET last_seen_at = now() WHERE id_hash = $1`, p.SessionHash)
 	}

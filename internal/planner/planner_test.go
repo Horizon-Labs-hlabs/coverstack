@@ -62,7 +62,7 @@ func TestForecast(t *testing.T) {
 		{Liquid: true, BalanceCents: 100000, BalanceDate: d("2026-12-18")},
 		{Liquid: false, BalanceCents: 9999999, BalanceDate: d("2026-12-31")},
 	}
-	m := Forecast(contracts, plans, accounts, d("2026-12-18"), 2)
+	m := Forecast(&Ledger{Contracts: contracts, Plans: plans}, accounts, d("2026-12-18"), 2)
 	if len(m) != 2 || m[0].Month != "2026-12" || m[1].Month != "2027-01" {
 		t.Fatalf("months: %+v", m)
 	}
@@ -82,10 +82,10 @@ func TestForecast(t *testing.T) {
 	}
 	// An old balance is carried forward over the months in between.
 	old := []Account{{Liquid: true, BalanceCents: 0, BalanceDate: d("2026-10-31")}}
-	if m := Forecast(contracts, plans, old, d("2026-12-01"), 1); *m[0].Balance != 2*190000 {
+	if m := Forecast(&Ledger{Contracts: contracts, Plans: plans}, old, d("2026-12-01"), 1); *m[0].Balance != 2*190000 {
 		t.Fatalf("carried balance %d", *m[0].Balance)
 	}
-	if m := Forecast(contracts, nil, nil, d("2026-12-01"), 1); m[0].Balance != nil {
+	if m := Forecast(&Ledger{Contracts: contracts}, nil, d("2026-12-01"), 1); m[0].Balance != nil {
 		t.Fatal("no liquid account: no balance")
 	}
 }

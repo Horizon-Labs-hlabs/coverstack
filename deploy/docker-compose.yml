@@ -60,6 +60,15 @@ services:
       CS_SESSION_IDLE: ${CS_SESSION_IDLE:-30m}
       CS_SESSION_MAX: ${CS_SESSION_MAX:-12h}
       CS_LOG_LEVEL: ${CS_LOG_LEVEL:-info}
+      # Optional sign-in through an identity provider, see docs/oidc.md.
+      CS_OIDC_ISSUER: ${CS_OIDC_ISSUER:-}
+      CS_OIDC_CLIENT_ID: ${CS_OIDC_CLIENT_ID:-}
+      CS_OIDC_CLIENT_SECRET: ${CS_OIDC_CLIENT_SECRET:-}
+      CS_OIDC_NAME: ${CS_OIDC_NAME:-SSO}
+      CS_OIDC_SCOPES: ${CS_OIDC_SCOPES:-openid profile email}
+      CS_OIDC_GROUPS_CLAIM: ${CS_OIDC_GROUPS_CLAIM:-groups}
+      CS_OIDC_ALLOWED_GROUPS: ${CS_OIDC_ALLOWED_GROUPS:-}
+      CS_OIDC_ADMIN_GROUPS: ${CS_OIDC_ADMIN_GROUPS:-}
     secrets: [db_password, encryption_key]
     ports:
       - "${CS_PORT:-127.0.0.1:8080}:8080"

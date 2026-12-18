@@ -1,0 +1,22 @@
+apiVersion: v2
+name: coverstack
+description: Coverstack – encrypted, self-hosted overview of insurance, contracts and monthly finances (app + CloudNativePG database)
+type: application
+version: 0.1.0
+appVersion: "latest"
+home: https://github.com/Horizon-Labs-hlabs/coverstack
+sources: [https://github.com/Horizon-Labs-hlabs/coverstack]
+keywords:
+  - personal-finance
+  - insurance
+  - contracts
+  - budgeting
+  - household
+  - encryption
+  - self-hosted
+maintainers:
+  - name: Horizon Labs
+    url: https://hlabs.biz
+annotations:
+  licenses: AGPL-3.0-only
+kubeVersion: ">=1.30.0-0"

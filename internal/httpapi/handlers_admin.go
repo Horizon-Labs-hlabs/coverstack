@@ -17,13 +17,14 @@ type userRow struct {
 	Role      string     `json:"role"`
 	Disabled  bool       `json:"disabled"`
 	TOTP      bool       `json:"totp_enabled"`
+	OIDC      bool       `json:"oidc_linked"`
 	LastLogin *time.Time `json:"last_login_at"`
 	CreatedAt time.Time  `json:"created_at"`
 }
 
 // GET /api/users
 func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) error {
-	out, err := list[userRow](r.Context(), s.db, `SELECT id::text, username, role, disabled, totp_enabled, last_login_at, created_at FROM users ORDER BY lower(username)`)
+	out, err := list[userRow](r.Context(), s.db, `SELECT id::text, username, role, disabled, totp_enabled, oidc_subject IS NOT NULL, last_login_at, created_at FROM users ORDER BY lower(username)`)
 	if err != nil {
 		return err
 	}
@@ -31,20 +32,14 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// keepsAdmin refuses to remove the last active admin while other users exist.
-// It locks the admin rows, so two admins cannot remove each other in parallel.
-func keepsAdmin(ctx context.Context, tx pgx.Tx, without string) error {
+// otherAdmins counts the active admins and all users besides one. It locks the
+// admin rows, so two admins cannot remove each other in parallel.
+func otherAdmins(ctx context.Context, tx pgx.Tx, without string) (admins, users int, err error) {
 	if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE role='admin' ORDER BY id FOR UPDATE`); err != nil {
-		return err
+		return 0, 0, err
 	}
-	var admins, others int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE role='admin' AND NOT disabled), count(*) FROM users WHERE id<>$1`, without).Scan(&admins, &others); err != nil {
-		return err
-	}
-	if admins == 0 && others > 0 {
-		return errConflict("last_admin", "this is the last active admin")
-	}
-	return nil
+	err = tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE role='admin' AND NOT disabled), count(*) FROM users WHERE id<>$1`, without).Scan(&admins, &users)
+	return admins, users, err
 }
 
 // PATCH /api/users/{id} – role and lock. There is deliberately no password

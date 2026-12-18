@@ -79,6 +79,14 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/repo:ro" -w /repo
           rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+      - name: Helm chart (lint, render with and without OIDC)
+        run: |
+          helm() { docker run --rm -v "$PWD/deploy/kubernetes:/k:ro" alpine/helm@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba "$@"; }
+          helm lint --strict /k/coverstack
+          helm template coverstack /k/coverstack > plain.yaml
+          helm template coverstack /k/coverstack --set config.baseURL=https://c.example.com,config.oidc.issuer=https://idp.example.com,config.oidc.clientID=c,config.oidc.existingSecret=s,config.oidc.caSecret=ca > oidc.yaml
+          if grep -q OIDC plain.yaml; then echo "OIDC settings without a provider"; exit 1; fi
+          grep -q CS_OIDC_CLIENT_SECRET_FILE oidc.yaml
 
   image:
     runs-on: ubuntu-24.04

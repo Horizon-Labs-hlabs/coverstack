@@ -1,17 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { CalendarRange, Contact, Languages, LayoutDashboard, Landmark, LogOut, Menu, Moon, Palmtree, ReceiptText, ShieldCheck, Sun, SunMoon, UserRound, Users } from "lucide-react";
+import { CalendarRange, Contact, Languages, LayoutDashboard, HousePlus, Landmark, LogOut, Menu, Moon, Palmtree, ReceiptText, Share2, ShieldCheck, Sun, SunMoon, UserRound, Users } from "lucide-react";
 import { post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { applyTheme, cx, getTheme, type Theme } from "../lib/format";
 import { getLang, setLang, t } from "../lib/i18n";
+import { useSpaces } from "../lib/records";
 import { Lockup } from "./Logo";
 
-function Item({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
+function Item({ to, icon, count, children }: { to: string; icon: ReactNode; count?: number; children: ReactNode }) {
   return (
     <NavLink to={to} end={to === "/"} className={({ isActive }) => cx("flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors",
       isActive ? "bg-brand/18 text-white [&>svg]:text-brand-lite" : "text-mist-soft hover:bg-white/5 hover:text-mist")}>
-      {icon}{children}
+      {icon}{children}{!!count && <span className="ml-auto rounded-full bg-brand px-1.5 text-[11px] font-bold text-white" title={t("hh.invited")}>{count}</span>}
     </NavLink>
   );
 }
@@ -19,6 +20,17 @@ function Item({ to, icon, children }: { to: string; icon: ReactNode; children: R
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="mt-5"><div className="kicker mb-1.5 px-3 text-[10px] text-mist-soft">{label}</div><div className="flex flex-col gap-0.5">{children}</div></div>
 );
+
+/** Open invitations are counted here, so that they get noticed. */
+function Together() {
+  const open = useSpaces().data?.filter((s) => !s.accepted).length;
+  return (
+    <Group label={t("nav.together")}>
+      <Item to="/household" count={open} icon={<HousePlus size={17} />}>{t("nav.household")}</Item>
+      <Item to="/sharing" icon={<Share2 size={17} />}>{t("nav.sharing")}</Item>
+    </Group>
+  );
+}
 
 const logout = async () => {
   await post("/auth/logout").catch(() => {});
@@ -69,6 +81,7 @@ export function Layout() {
             <Item to="/plans" icon={<Palmtree size={17} />}>{t("nav.plans")}</Item>
             <Item to="/accounts" icon={<Landmark size={17} />}>{t("nav.accounts")}</Item>
           </Group>
+          <Together />
           {me.role === "admin" && <Group label={t("nav.admin")}><Item to="/users" icon={<Users size={17} />}>{t("nav.users")}</Item></Group>}
         </>}
       </nav>

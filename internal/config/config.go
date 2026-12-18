@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +18,7 @@ import (
 
 type Config struct {
 	ListenAddr     string
-	BaseURL        *url.URL // public URL, only used to warn about insecure setups
+	BaseURL        *url.URL // public URL; needed for OIDC, otherwise only used to warn about insecure setups
 	DatabaseURL    string
 	EncryptionKey  []byte // 32 bytes
 	CookieSecure   bool
@@ -28,7 +29,23 @@ type Config struct {
 	SessionMax     time.Duration
 	LogLevel       string
 	RequireMFA     bool // every account needs a second factor
+	OIDC           OIDC
 }
+
+// OIDC is optional. Issuer is empty without an identity provider.
+type OIDC struct {
+	Issuer        string
+	ClientID      string
+	ClientSecret  string
+	Name          string // on the sign-in button
+	Scopes        []string
+	GroupsClaim   string
+	AllowedGroups []string // may sign in and create an account; "*" is everybody, empty only lets linked accounts in
+	AdminGroups   []string
+}
+
+// Restricted reports whether groups matter at all.
+func (o OIDC) Restricted() bool { return len(o.AllowedGroups)+len(o.AdminGroups) > 0 }
 
 func Load() (*Config, error) {
 	c := &Config{
@@ -97,7 +114,52 @@ func Load() (*Config, error) {
 		}
 		c.TrustedProxies = append(c.TrustedProxies, pfx.Masked())
 	}
+	if c.OIDC, err = loadOIDC(c); err != nil {
+		return nil, err
+	}
 	return c, nil
+}
+
+func loadOIDC(c *Config) (OIDC, error) {
+	o := OIDC{
+		Issuer:        env("CS_OIDC_ISSUER", ""),
+		ClientID:      env("CS_OIDC_CLIENT_ID", ""),
+		Name:          env("CS_OIDC_NAME", "SSO"),
+		Scopes:        fields(env("CS_OIDC_SCOPES", "openid profile email")),
+		GroupsClaim:   env("CS_OIDC_GROUPS_CLAIM", "groups"),
+		AllowedGroups: commas(env("CS_OIDC_ALLOWED_GROUPS", "")),
+		AdminGroups:   commas(env("CS_OIDC_ADMIN_GROUPS", "")),
+	}
+	if o.Issuer == "" {
+		return OIDC{}, nil
+	}
+	u, err := url.Parse(o.Issuer)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && (u.Scheme != "http" || c.CookieSecure)) {
+		return o, errors.New("CS_OIDC_ISSUER must be an https URL (http only together with CS_COOKIE_SECURE=false, for tests)")
+	}
+	if o.ClientID == "" {
+		return o, errors.New("CS_OIDC_CLIENT_ID is required with CS_OIDC_ISSUER")
+	}
+	if c.BaseURL == nil {
+		return o, errors.New("CS_BASE_URL is required with CS_OIDC_ISSUER, for the address the provider sends users back to")
+	}
+	if !slices.Contains(o.Scopes, "openid") {
+		return o, errors.New("CS_OIDC_SCOPES must contain openid")
+	}
+	o.ClientSecret, err = secret("CS_OIDC_CLIENT_SECRET") // may be empty: public client with PKCE
+	return o, err
+}
+
+func fields(s string) []string { return strings.Fields(strings.ReplaceAll(s, ",", " ")) }
+
+// commas splits a list whose entries may contain spaces, as group names do.
+func commas(s string) (out []string) {
+	for _, v := range strings.Split(s, ",") {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func env(k, def string) string {

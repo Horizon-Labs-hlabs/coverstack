@@ -1,4 +1,6 @@
-# Release: on version tags, build multi-arch, push to GHCR, attach SBOM + SLSA provenance, sign with cosign (keyless).
+# Release: on version tags, build multi-arch, push to GHCR with SBOM and roll out with Fleet.
+# A public repository also gets SLSA provenance and a cosign signature. Both are written to a
+# public log, so a private repository leaves them out.
 name: release
 on:
   push:
@@ -9,8 +11,6 @@ permissions:
 
 jobs:
   image:
-    # Signatures and provenance go to a public log, so a private repository does not release.
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -51,13 +51,16 @@ jobs:
           image: ${{ steps.img.outputs.name }}@${{ steps.build.outputs.digest }}
           format: spdx-json
           output-file: coverstack-${{ github.ref_name }}.spdx.json
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ steps.img.outputs.name }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - if: ${{ !github.event.repository.private }}
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign image
+        if: ${{ !github.event.repository.private }}
         env:
           IMAGE: ${{ steps.img.outputs.name }}@${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE"
@@ -69,6 +72,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           IMAGE: ${{ steps.img.outputs.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
+          PRIVATE: ${{ github.event.repository.private }}
         run: |
           v="${TAG#v}"
           notes=$(awk -v v="$v" '/^## \[/{p = index($0, "## [" v "]") == 1; next} /^\[/{p = 0} p' CHANGELOG.md)
@@ -82,10 +86,12 @@ jobs:
             echo "docker pull ${IMAGE}:${v}"
             echo "# ${IMAGE}@${DIGEST}"
             echo '```'
-            echo
-            echo "Verify the signature: \`cosign verify ${IMAGE}@${DIGEST} --certificate-identity-regexp 'https://github.com/${GITHUB_REPOSITORY}/' --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
-            echo
-            echo "Verify the build provenance: \`gh attestation verify oci://${IMAGE}@${DIGEST} --repo ${GITHUB_REPOSITORY}\`"
+            if [ "$PRIVATE" != true ]; then
+              echo
+              echo "Verify the signature: \`cosign verify ${IMAGE}@${DIGEST} --certificate-identity-regexp 'https://github.com/${GITHUB_REPOSITORY}/' --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
+              echo
+              echo "Verify the build provenance: \`gh attestation verify oci://${IMAGE}@${DIGEST} --repo ${GITHUB_REPOSITORY}\`"
+            fi
           } > release-notes.md
           pre=""; [[ "$TAG" == *-* ]] && pre="--prerelease"
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -93,3 +99,28 @@ jobs:
           else
             gh release create "$TAG" --verify-tag $pre --title "Coverstack ${TAG}" --notes-file release-notes.md "coverstack-${TAG}.spdx.json"
           fi
+
+  # Pins the new image in fleet.yaml. Fleet sees the commit and rolls it out.
+  fleet:
+    needs: image
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-24.04
+    concurrency: { group: fleet-pin, cancel-in-progress: false }
+    permissions:
+      contents: write # push the pin commit to main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main } # credentials are kept: this job pushes
+      - name: Pin image digest
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "bad digest: $DIGEST"; exit 1; }
+          f=deploy/kubernetes/coverstack/fleet.yaml
+          sed -i -E "s|^(      digest: ).*|\1\"${DIGEST}\"|" "$f"
+          if git diff --quiet; then echo "already pinned"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -am "deploy: roll out ${VERSION}" -m "Image ${DIGEST}"
+          git push origin HEAD:main

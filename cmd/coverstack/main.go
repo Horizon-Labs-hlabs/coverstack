@@ -4,6 +4,7 @@
 //	coverstack migrate            apply database migrations and exit
 //	coverstack healthcheck        exit 0 if the local server answers /healthz (for Docker)
 //	coverstack reset-totp <user>  remove a lost second factor
+//	coverstack unlink-oidc <user>  detach an account from the identity provider
 //	coverstack version
 package main
 
@@ -79,6 +80,8 @@ func run(ctx context.Context, cmd string, cfg *config.Config) error {
 		return nil
 	case "reset-totp":
 		return resetTOTP(ctx, pool)
+	case "unlink-oidc":
+		return unlinkOIDC(ctx, pool)
 	case "serve":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
@@ -177,6 +180,28 @@ func resetTOTP(ctx context.Context, pool *pgxpool.Pool) error {
 		fmt.Fprintln(os.Stderr, "second factor of", name, "removed; all sessions ended")
 		return nil
 	})
+}
+
+// unlinkOIDC lets somebody back in with username and password after the
+// identity provider is gone. With CS_REQUIRE_MFA they then have to set up a
+// second factor. Like resetTOTP it does not open the vault.
+func unlinkOIDC(ctx context.Context, pool *pgxpool.Pool) error {
+	if len(os.Args) != 3 {
+		return errors.New("usage: coverstack unlink-oidc <username>")
+	}
+	var id, name string
+	err := pool.QueryRow(ctx, `WITH u AS (UPDATE users SET oidc_issuer=NULL, oidc_subject=NULL WHERE lower(username)=lower($1) RETURNING id, username),
+		s AS (DELETE FROM sessions USING u WHERE user_id=u.id)
+		SELECT id::text, username FROM u`, os.Args[2]).Scan(&id, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("no user %q", os.Args[2])
+	}
+	if err != nil {
+		return err
+	}
+	audit.Log(ctx, pool, audit.Actor{UserID: id, Username: name}, "account.oidc_unlinked", "CLI")
+	fmt.Fprintln(os.Stderr, name, "detached from the identity provider; all sessions ended")
+	return nil
 }
 
 func insecureLocal() http.RoundTripper {

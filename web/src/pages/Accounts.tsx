@@ -3,10 +3,11 @@ import { Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { ACCOUNT_TYPES, type Account } from "../lib/api";
 import { cx, day, money, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
-import { useDelete, useRecords, useSave } from "../lib/records";
+import { useDelete, usePlace, useRecords, useSave } from "../lib/records";
 import { Badge, Button, Card, Check, DateInput, Empty, ErrorBox, Field, Modal, MoneyInput, PageHeader, Spinner, toast, useConfirm } from "../components/ui";
 
 export function AccountsPage() {
+  const { id: space, writable } = usePlace();
   const q = useRecords("accounts");
   const [form, setForm] = useState<Account | null>(null);
   const confirm = useConfirm();
@@ -15,11 +16,11 @@ export function AccountsPage() {
   const rows = [...(q.data ?? [])].sort((a, b) => ACCOUNT_TYPES.indexOf(a.type as "other") - ACCOUNT_TYPES.indexOf(b.type as "other"));
   return (
     <>
-      <PageHeader kicker={t("nav.money")} title={t("acc.title")}
-        actions={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setForm({ id: "", type: "checking", name: "", bank: "", iban: "", balance_cents: 0, balance_date: today(), liquid: true, notes: "" })}>{t("acc.new")}</Button>} />
+      {!space && <PageHeader kicker={t("nav.money")} title={t("acc.title")}
+        actions={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setForm({ id: "", type: "checking", name: "", bank: "", iban: "", balance_cents: 0, balance_date: today(), liquid: true, notes: "" })}>{t("acc.new")}</Button>} />}
       <ErrorBox error={q.error ?? remove.error} />
       <Card pad={false}>
-        {rows.length === 0 ? <Empty icon={<Landmark size={32} />}>{t("acc.empty")}</Empty> : (
+        {rows.length === 0 ? <Empty icon={<Landmark size={32} />}>{t(space ? "con.empty" : "acc.empty")}</Empty> : (
           <div className="scroll-thin overflow-x-auto">
             <table className="data">
               <thead><tr><th>{t("name")}</th><th>{t("acc.type")}</th><th>IBAN</th><th>{t("acc.asOf")}</th><th className="!text-right">{t("acc.balance")}</th><th><span className="sr-only">{t("edit")}</span></th></tr></thead>
@@ -30,8 +31,8 @@ export function AccountsPage() {
                     <td>{tx("acct." + a.type)}</td><td className="num">{a.iban ? a.iban.replace(/(.{4})(?=.)/g, "$1 ") : "–"}</td><td className="num">{day(a.balance_date)}</td>
                     <td className={cx("num text-right font-medium", a.balance_cents < 0 && "text-[#c2412a] dark:text-crit")}>{money(a.balance_cents)}</td>
                     <td className="whitespace-nowrap text-right">
-                      <Button size="sm" variant="ghost" aria-label={`${t("edit")}: ${a.name}`} icon={<Pencil size={14} />} onClick={() => setForm(a)} />
-                      <Button size="sm" variant="ghost" aria-label={`${t("delete")}: ${a.name}`} icon={<Trash2 size={14} />} onClick={async () => { if (await confirm.ask(t("confirm.delete", { name: a.name }))) remove.mutate(a.id); }} />
+                      {writable && <><Button size="sm" variant="ghost" aria-label={`${t("edit")}: ${a.name}`} icon={<Pencil size={14} />} onClick={() => setForm(a)} />
+                      <Button size="sm" variant="ghost" aria-label={`${t("delete")}: ${a.name}`} icon={<Trash2 size={14} />} onClick={async () => { if (await confirm.ask(t("confirm.delete", { name: a.name }))) remove.mutate(a.id); }} /></>}
                     </td>
                   </tr>
                 ))}
@@ -52,7 +53,7 @@ function AccountForm({ initial, onClose }: { initial: Account; onClose: () => vo
   const set = (x: Partial<Account>) => setA((v) => ({ ...v, ...x }));
   const save = useSave("accounts", () => { toast.ok(t("saved")); onClose(); });
   return (
-    <Modal open onClose={onClose} title={a.id ? t("acc.edit") : t("acc.title")} onSubmit={() => save.mutate(a)}
+    <Modal open onClose={onClose} title={a.id ? t("acc.edit") : t("acc.title")} onSubmit={() => save.mutate({ value: a })}
       footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button type="submit" variant="primary" loading={save.isPending}>{t("save")}</Button></>}>
       <div className="grid gap-3.5 sm:grid-cols-2">
         <div className="sm:col-span-2"><ErrorBox error={save.error} /></div>

@@ -18,6 +18,8 @@ import { ForecastPage } from "./pages/Forecast";
 import { PlansPage } from "./pages/Plans";
 import { AccountsPage } from "./pages/Accounts";
 import { ProfilePage } from "./pages/Profile";
+import { HouseholdPage, HouseholdsPage } from "./pages/Household";
+import { SharedAreaPage, SharingPage } from "./pages/Sharing";
 import { UsersPage } from "./pages/Users";
 
 applyTheme();
@@ -56,6 +58,10 @@ function App() {
           <Route path="contracts" element={<ContractsPage />} />
           <Route path="plans" element={<PlansPage />} />
           <Route path="accounts" element={<AccountsPage />} />
+          <Route path="household" element={<HouseholdsPage />} />
+          <Route path="household/:space/:id?" element={<HouseholdPage />} />
+          <Route path="sharing" element={<SharingPage />} />
+          <Route path="sharing/:space/:id?" element={<SharedAreaPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

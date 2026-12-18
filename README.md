@@ -16,7 +16,7 @@
   <img alt="PostgreSQL 18" src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white">
 </p>
 
-<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/security.md">Security</a> · <a href="docs/dependencies.md">Dependencies</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/security.md">Security</a> · <a href="docs/dependencies.md">Dependencies</a> · <a href="docs/kubernetes.md">Kubernetes</a> · <a href="docs/oidc.md">OIDC</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 Which insurance do I have, and what does it cover? Who do I call after an accident? What will be debited in March?
 Coverstack answers this without digging through folders.
@@ -37,23 +37,32 @@ Coverstack answers this without digging through folders.
 - Plan holidays and purchases with several payments, each in the month it is due.
 - Accounts and assets: net worth, and the expected balance at the end of each month.
 
+**Together**
+- **Household:** share rent, insurance and holidays, and keep monthly budgets for groceries or leisure. Only your part
+  counts in your own plan.
+- **Settling up:** Coverstack works out who owes whom this month, half and half or by your own split.
+- **Sharing:** let somebody read single areas, for example only your insurance or only your investments. You can end it at any time.
+
 Coverstack plans with what you enter. It does not connect to your bank and gives no financial advice.
 
 | | |
 |---|---|
 | ![Monthly plan with stacked spending, income marks and the expected balance](docs/screenshots/forecast.jpg) | ![Insurance with benefits, contact person, documents and cancellation deadline](docs/screenshots/insurance.jpg) |
 | Monthly plan | Insurance in detail |
+| ![Household with shared costs, own part, budgets and who owes whom](docs/screenshots/household.jpg) | ![Sharing: own areas with their readers and what others share](docs/screenshots/sharing.jpg) |
+| Household with budgets | Sharing single areas |
 
 <sub>Screenshots show invented data. The interface is available in German and English, light and <a href="docs/screenshots/dashboard-dark.jpg">dark</a>.</sub>
 
 ## Security first
 
-- **Encrypted per user.** Each account has its own key, protected by its password. A database dump shows no contract, no
+- **Encrypted per user and area.** Every area has its own key, and only its readers can open it. Your keys are protected by your password. A database dump shows no contract, no
   amount and no name of an insurer. CI checks exactly this on every change.
 - **Admins see no content.** They invite, lock and delete accounts. They cannot read or reset a vault.
-- **Two factors by default.** Authenticator app for everyone, recovery key for emergencies.
-- **Few dependencies.** 2 direct Go modules, 7 npm packages in the browser. [Each one has a reason](docs/dependencies.md).
-- **No telemetry, no outgoing connections, no third-party requests.**
+- **Two factors by default.** Authenticator app or your own [identity provider](docs/oidc.md), recovery key for emergencies.
+- **Sharing without a back door.** Keys are handed over with post-quantum hybrid encryption (ML-KEM-768 + X25519). Ending access changes the key.
+- **Few dependencies.** 4 direct Go modules, 7 npm packages in the browser. [Each one has a reason](docs/dependencies.md).
+- **No telemetry, no third-party requests.** The only outgoing connection is the one to your identity provider, if you set one up.
 
 The [security architecture](docs/security.md) explains the threat model and also what Coverstack *cannot* protect against.
 
@@ -78,6 +87,11 @@ with your authenticator app and write down the recovery key.
 For access from other devices put a reverse proxy with TLS in front. A VPN or your home network is a better place than the
 open internet.
 
+## Kubernetes
+
+`deploy/kubernetes/` has a Helm chart with PostgreSQL (CloudNativePG) and bundles for Rancher Fleet. A release is rolled out by
+a Git commit. [Guide](docs/kubernetes.md)
+
 ## Configuration
 
 Set these in `deploy/.env`. The two TLS files and an external database need an entry in the Compose file.
@@ -91,6 +105,7 @@ Set these in `deploy/.env`. The two TLS files and an external database need an e
 | `CS_SESSION_IDLE` / `CS_SESSION_MAX` | `30m` / `12h` | end of a session without activity / at the latest |
 | `CS_TLS_CERT_FILE`, `CS_TLS_KEY_FILE` | – | TLS without a reverse proxy |
 | `CS_DATABASE_URL` | – | your own PostgreSQL 18 instead of the bundled one |
+| `CS_OIDC_…` | – | sign-in with your identity provider, see [docs/oidc.md](docs/oidc.md) |
 | `CS_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
 Every secret can come from a file: `CS_ENCRYPTION_KEY_FILE`, `CS_DB_PASSWORD_FILE`, `CS_DATABASE_URL_FILE`.

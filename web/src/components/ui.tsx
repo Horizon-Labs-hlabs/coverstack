@@ -84,8 +84,8 @@ export function ErrorBox({ error }: { error: unknown }) {
 
 export function KV({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(110px,40%)_1fr] gap-3 py-1.5 text-[13.5px]">
-      <dt className="text-fg-soft">{label}</dt><dd className="m-0 min-w-0 break-words">{children || "–"}</dd>
+    <div className="grid grid-cols-[minmax(110px,36%)_1fr] gap-2 py-1.5 text-[13.5px]">
+      <dt className="min-w-0 break-words hyphens-auto text-fg-soft">{label}</dt><dd className="m-0 min-w-0 break-words">{children || "–"}</dd>
     </div>
   );
 }
@@ -135,7 +135,7 @@ export function Check({ checked, onChange, children, hint }: { checked: boolean;
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="scroll-thin mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
+    <div role="tablist" className="mb-5 flex gap-1 overflow-x-auto [scrollbar-width:none] overflow-y-hidden border-b border-line">
       {tabs.map((tb) => (
         <button key={tb.id} role="tab" type="button" aria-selected={value === tb.id} onClick={() => onChange(tb.id)}
           className={cx("-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 font-head text-[12.5px] font-bold tracking-wide transition-colors", value === tb.id ? "border-brand text-fg" : "border-transparent text-fg-soft hover:text-fg")}>
@@ -179,13 +179,13 @@ export function Modal({ open, onClose, title, children, footer, wide, onSubmit }
 }
 
 export function useConfirm() {
-  const [state, setState] = useState<{ msg: string; resolve: (v: boolean) => void } | null>(null);
+  const [state, setState] = useState<{ msg: string; button?: string; resolve: (v: boolean) => void } | null>(null);
   const close = (v: boolean) => { state?.resolve(v); setState(null); };
   return {
-    ask: (msg: string) => new Promise<boolean>((resolve) => setState({ msg, resolve })),
+    ask: (msg: string, button?: string) => new Promise<boolean>((resolve) => setState({ msg, button, resolve })),
     node: (
       <Modal open={!!state} onClose={() => close(false)} title={t("confirm")}
-        footer={<><Button onClick={() => close(false)}>{t("cancel")}</Button><Button variant="danger" onClick={() => close(true)}>{t("delete")}</Button></>}>
+        footer={<><Button onClick={() => close(false)}>{t("cancel")}</Button><Button variant="danger" onClick={() => close(true)}>{state?.button ?? t("delete")}</Button></>}>
         <p className="m-0">{state?.msg}</p>
       </Modal>
     ),

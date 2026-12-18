@@ -25,6 +25,7 @@ type Server struct {
 	cfg     *config.Config
 	db      *pgxpool.Pool
 	keys    *vault.Keyring
+	oidc    *auth.OIDC // nil without an identity provider
 	static  fs.FS
 	version string // build version, shown to signed-in users only
 
@@ -40,12 +41,16 @@ type Server struct {
 }
 
 func New(cfg *config.Config, db *pgxpool.Pool, keys *vault.Keyring, static fs.FS, version string) *Server {
-	return &Server{
+	s := &Server{
 		cfg: cfg, db: db, keys: keys, static: static, version: version, now: time.Now,
 		loginLimiter: auth.NewLimiter(6*time.Second, 10),
 		userLimiter:  auth.NewLimiter(time.Minute, 5),
 		apiLimiter:   auth.NewLimiter(20*time.Millisecond, 200),
 	}
+	if cfg.OIDC.Issuer != "" {
+		s.oidc = auth.NewOIDC(cfg.OIDC, cfg.BaseURL.String()+"/api/auth/oidc/callback")
+	}
+	return s
 }
 
 const setupLifetime = time.Hour

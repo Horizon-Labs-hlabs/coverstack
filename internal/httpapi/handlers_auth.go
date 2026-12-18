@@ -19,7 +19,11 @@ import (
 func (s *Server) authConfig(w http.ResponseWriter, _ *http.Request) error {
 	s.setupMu.Lock()
 	defer s.setupMu.Unlock()
-	writeJSON(w, 200, map[string]any{"setup_required": s.setupToken != "" && s.now().Before(s.setupExpires)})
+	out := map[string]any{"setup_required": s.setupToken != "" && s.now().Before(s.setupExpires), "oidc": ""}
+	if s.oidc != nil {
+		out["oidc"] = s.cfg.OIDC.Name
+	}
+	writeJSON(w, 200, out)
 	return nil
 }
 
@@ -37,12 +41,13 @@ func validUsername(u string) error {
 }
 
 // POST /api/auth/register – create an account with the setup token (first
-// admin) or an invitation. Returns the recovery key, which is shown only once.
+// admin), an invitation, or after signing in at the identity provider. Returns the recovery key, which is shown only once.
 func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Token    string `json:"token"`
 		Username string `json:"username"`
 		Password string `json:"password"`
+		OIDC     bool   `json:"oidc"`
 	}
 	if err := decode(r, &in); err != nil {
 		return err
@@ -65,9 +70,27 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 
 	s.setupMu.Lock()
 	defer s.setupMu.Unlock()
-	role := ""
+	role, st := "", signedIn
+	var issuer, subject *string
 	setup := s.setupToken != "" && s.now().Before(s.setupExpires) && subtle.ConstantTimeCompare([]byte(in.Token), []byte(s.setupToken)) == 1
-	if setup {
+	if in.OIDC {
+		t, ok := s.ticket(r)
+		if !ok || !t.Create {
+			return errAuth("oidc_expired", "please sign in again")
+		}
+		var empty bool
+		if err := tx.QueryRow(ctx, `SELECT NOT EXISTS (SELECT FROM users)`).Scan(&empty); err != nil {
+			return err
+		}
+		if empty && !t.Admin {
+			return errForbidden()
+		}
+		role, setup = "user", empty
+		if t.Admin {
+			role = "admin"
+		}
+		st, issuer, subject = viaOIDC, &s.cfg.OIDC.Issuer, &t.Subject
+	} else if setup {
 		var n int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&n); err != nil {
 			return err
@@ -102,13 +125,13 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO users(id, username, role, pw_salt, pw_memory, pw_time, pw_threads, pw_verifier, dek_password, dek_recovery)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		id, in.Username, role, pw.salt, pw.p.MemoryKiB, pw.p.Time, pw.p.Threads, pw.verifier, pw.dek, rec); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO users(id, username, role, pw_salt, pw_memory, pw_time, pw_threads, pw_verifier, dek_password, dek_recovery, oidc_issuer, oidc_subject)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+		id, in.Username, role, pw.salt, pw.p.MemoryKiB, pw.p.Time, pw.p.Threads, pw.verifier, pw.dek, rec, issuer, subject); err != nil {
 		return err
 	}
 	audit.Log(ctx, tx, audit.Actor{UserID: id, Username: in.Username, IP: clientIPFrom(r)}, "account.created", role)
-	if err := s.createSession(ctx, tx, w, r, id, dek, false); err != nil {
+	if err := s.createSession(ctx, tx, w, r, id, dek, st); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -116,6 +139,9 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 	}
 	if setup {
 		s.setupToken = ""
+	}
+	if in.OIDC {
+		_ = s.setSealed(w, ticketCookie, nil, 0, http.SameSiteStrictMode)
 	}
 	writeJSON(w, 201, map[string]string{"recovery_key": recovery})
 	return nil
@@ -154,6 +180,7 @@ func (s *Server) storePassword(ctx context.Context, q querier, userID string, pw
 type account struct {
 	id, username   string
 	totp, disabled bool
+	oidc           bool
 	dek            []byte
 }
 
@@ -165,9 +192,9 @@ func (s *Server) checkPassword(ctx context.Context, username, password string) (
 	var a account
 	var verifier, wrapped []byte
 	salt, p := make([]byte, 16), vault.DefaultParams
-	err := s.db.QueryRow(ctx, `SELECT id::text, username, totp_enabled, disabled, pw_salt, pw_memory, pw_time, pw_threads, pw_verifier, dek_password
+	err := s.db.QueryRow(ctx, `SELECT id::text, username, totp_enabled, disabled, oidc_subject IS NOT NULL, pw_salt, pw_memory, pw_time, pw_threads, pw_verifier, dek_password
 		FROM users WHERE lower(username) = lower($1)`, username).
-		Scan(&a.id, &a.username, &a.totp, &a.disabled, &salt, &p.MemoryKiB, &p.Time, &p.Threads, &verifier, &wrapped)
+		Scan(&a.id, &a.username, &a.totp, &a.disabled, &a.oidc, &salt, &p.MemoryKiB, &p.Time, &p.Threads, &verifier, &wrapped)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return a, err
 	}
@@ -209,7 +236,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		audit.Log(ctx, s.db, who, "auth.login_failed", "")
 		return err
 	}
-	if err := s.createSession(ctx, s.db, w, r, a.id, a.dek, a.totp); err != nil {
+	if a.oidc && !a.totp {
+		// The password alone would be a way around the identity provider.
+		return errOIDCRequired
+	}
+	if err := s.createSession(ctx, s.db, w, r, a.id, a.dek, afterPassword(a.totp)); err != nil {
 		return err
 	}
 	if !a.totp {
@@ -217,6 +248,15 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	}
 	writeJSON(w, 200, map[string]bool{"mfa_required": a.totp})
 	return nil
+}
+
+var errOIDCRequired = errAuth("oidc_required", "this account signs in through the identity provider")
+
+func afterPassword(totp bool) stage {
+	if totp {
+		return codePending
+	}
+	return signedIn
 }
 
 func (s *Server) loggedIn(ctx context.Context, who audit.Actor) {
@@ -246,7 +286,7 @@ func (s *Server) loginTOTP(w http.ResponseWriter, r *http.Request) error {
 		}
 		return err
 	}
-	if err := s.createSession(ctx, s.db, w, r, p.UserID, p.dek, false); err != nil {
+	if err := s.createSession(ctx, s.db, w, r, p.UserID, p.dek, signedIn); err != nil {
 		return err
 	}
 	s.loggedIn(ctx, actor(r))
@@ -316,9 +356,9 @@ func (s *Server) recoverAccount(w http.ResponseWriter, r *http.Request) error {
 	}
 	var id, name string
 	var wrapped []byte
-	var totp bool
-	err = s.db.QueryRow(ctx, `SELECT id::text, username, dek_recovery, totp_enabled FROM users WHERE lower(username)=lower($1) AND NOT disabled`, in.Username).
-		Scan(&id, &name, &wrapped, &totp)
+	var totp, linked bool
+	err = s.db.QueryRow(ctx, `SELECT id::text, username, dek_recovery, totp_enabled, oidc_subject IS NOT NULL FROM users WHERE lower(username)=lower($1) AND NOT disabled`, in.Username).
+		Scan(&id, &name, &wrapped, &totp, &linked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fail
 	}
@@ -343,9 +383,16 @@ func (s *Server) recoverAccount(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		audit.Log(ctx, tx, who, "auth.recovery_used", "")
-		return s.createSession(ctx, tx, w, r, id, dek, totp)
+		if linked && !totp {
+			return nil // the new password is set; signing in goes through the provider
+		}
+		return s.createSession(ctx, tx, w, r, id, dek, afterPassword(totp))
 	}); err != nil {
 		return err
+	}
+	if linked && !totp {
+		writeJSON(w, 200, map[string]bool{"oidc_required": true})
+		return nil
 	}
 	if !totp {
 		s.loggedIn(ctx, who)
@@ -383,6 +430,10 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) error {
 		out["id"], out["username"], out["role"] = p.UserID, p.Username, p.Role
 		out["totp_enabled"], out["must_enroll"], out["version"] = p.TOTPEnabled, p.MustEnroll, s.version
 		out["idle_seconds"] = int(s.cfg.SessionIdle / time.Second)
+		out["oidc_linked"], out["oidc_session"], out["oidc_name"] = p.OIDCLinked, p.OIDC, ""
+		if s.oidc != nil {
+			out["oidc_name"] = s.cfg.OIDC.Name
+		}
 	}
 	writeJSON(w, 200, out)
 	return nil

@@ -1,0 +1,170 @@
+{{- if ne (int .Values.replicas) 1 }}
+{{- fail "replicas must be 1: rate limits and the setup token live in memory" }}
+{{- end }}
+{{- $oidc := .Values.config.oidc }}
+{{- if and $oidc.issuer (not .Values.config.baseURL) }}
+{{- fail "config.oidc.issuer needs config.baseURL" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "coverstack.fullname" . }}
+  labels: {{- include "coverstack.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {{- include "coverstack.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "coverstack.labels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "coverstack.fullname" . }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: coverstack
+          image: {{ include "coverstack.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["serve"]
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: CS_DB_HOST
+              value: {{ printf "%s-rw" (include "coverstack.db" .) | quote }}
+            - name: CS_DB_USER
+              value: coverstack
+            - name: CS_DB_NAME
+              value: coverstack
+            - name: CS_DB_PASSWORD_FILE
+              value: /run/secrets/db/password
+            - name: CS_DB_SSLMODE
+              value: {{ .Values.postgres.sslmode | quote }}
+            {{- if hasPrefix "verify" .Values.postgres.sslmode }}
+            - name: CS_DB_SSLROOTCERT
+              value: /run/secrets/db-ca/ca.crt
+            {{- end }}
+            - name: CS_ENCRYPTION_KEY_FILE
+              value: /run/secrets/encryption/key
+            - name: CS_BASE_URL
+              value: {{ .Values.config.baseURL | quote }}
+            - name: CS_COOKIE_SECURE
+              value: {{ .Values.config.cookieSecure | quote }}
+            - name: CS_TRUSTED_PROXIES
+              value: {{ .Values.config.trustedProxies | quote }}
+            - name: CS_LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+            - name: CS_REQUIRE_MFA
+              value: {{ .Values.config.requireMFA | quote }}
+            - name: CS_SESSION_IDLE
+              value: {{ .Values.config.sessionIdle | quote }}
+            - name: CS_SESSION_MAX
+              value: {{ .Values.config.sessionMax | quote }}
+            {{- if $oidc.issuer }}
+            - name: CS_OIDC_ISSUER
+              value: {{ $oidc.issuer | quote }}
+            - name: CS_OIDC_CLIENT_ID
+              value: {{ required "config.oidc.clientID is required" $oidc.clientID | quote }}
+            - name: CS_OIDC_NAME
+              value: {{ $oidc.name | quote }}
+            - name: CS_OIDC_SCOPES
+              value: {{ $oidc.scopes | quote }}
+            - name: CS_OIDC_GROUPS_CLAIM
+              value: {{ $oidc.groupsClaim | quote }}
+            - name: CS_OIDC_ALLOWED_GROUPS
+              value: {{ $oidc.allowedGroups | quote }}
+            - name: CS_OIDC_ADMIN_GROUPS
+              value: {{ $oidc.adminGroups | quote }}
+            {{- if $oidc.existingSecret }}
+            - name: CS_OIDC_CLIENT_SECRET_FILE
+              value: /run/secrets/oidc/client-secret
+            {{- end }}
+            {{- if $oidc.caSecret }}
+            - name: SSL_CERT_DIR # in addition to the public CAs of the image
+              value: /run/secrets/oidc-ca
+            {{- end }}
+            {{- end }}
+            {{- with .Values.config.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - { name: db, mountPath: /run/secrets/db, readOnly: true }
+            - { name: db-ca, mountPath: /run/secrets/db-ca, readOnly: true }
+            - { name: encryption, mountPath: /run/secrets/encryption, readOnly: true }
+            {{- if and $oidc.issuer $oidc.existingSecret }}
+            - { name: oidc, mountPath: /run/secrets/oidc, readOnly: true }
+            {{- end }}
+            {{- if and $oidc.issuer $oidc.caSecret }}
+            - { name: oidc-ca, mountPath: /run/secrets/oidc-ca, readOnly: true }
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          # Liveness only checks the process; a database outage must not restart the pod.
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 20
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: db
+          secret:
+            secretName: {{ printf "%s-app" (include "coverstack.db" .) }}
+            items: [{ key: password, path: password }]
+            defaultMode: 0440
+        - name: db-ca
+          secret:
+            secretName: {{ printf "%s-ca" (include "coverstack.db" .) }}
+            items: [{ key: ca.crt, path: ca.crt }]
+            defaultMode: 0440
+        - name: encryption
+          secret:
+            secretName: {{ .Values.encryptionKey.existingSecret }}
+            items: [{ key: {{ .Values.encryptionKey.key }}, path: key }]
+            defaultMode: 0440
+        {{- if and $oidc.issuer $oidc.existingSecret }}
+        - name: oidc
+          secret:
+            secretName: {{ $oidc.existingSecret }}
+            items: [{ key: {{ $oidc.key }}, path: client-secret }]
+            defaultMode: 0440
+        {{- end }}
+        {{- if and $oidc.issuer $oidc.caSecret }}
+        - name: oidc-ca
+          secret:
+            secretName: {{ $oidc.caSecret }}
+            items: [{ key: ca.crt, path: ca.crt }]
+            defaultMode: 0440
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

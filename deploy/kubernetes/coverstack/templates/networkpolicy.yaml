@@ -1,0 +1,57 @@
+{{- if .Values.networkPolicy.enabled }}
+# App: reachable on 8080 only from the configured sources. Outwards it gets to DNS,
+# its database and, if configured, the identity provider – nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "coverstack.fullname" . }}
+  labels: {{- include "coverstack.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "coverstack.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8080, protocol: TCP }]
+      {{- with .Values.networkPolicy.appIngressFrom }}
+      from: {{- toYaml . | nindent 8 }}
+      {{- end }}
+  egress:
+    - ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ include "coverstack.db" . }}
+      ports: [{ port: 5432, protocol: TCP }]
+    {{- if .Values.config.oidc.issuer }}
+    {{- with .Values.networkPolicy.oidcEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- end }}
+---
+# Database: only the app, the other instances (replication) and the CNPG operator.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "coverstack.db" . }}
+  labels: {{- include "coverstack.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: {{ include "coverstack.db" . }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "coverstack.selectorLabels" . | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ include "coverstack.db" . }}
+      ports: [{ port: 5432, protocol: TCP }]
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.operatorNamespace }}
+      ports: [{ port: 8000, protocol: TCP }]
+{{- end }}

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -13,13 +14,20 @@ interface Setup { secret: string; uri: string; qr: string[] }
 
 export function ProfilePage() {
   const me = useAuth().me!;
+  const [sp, setSp] = useSearchParams();
+  useEffect(() => { // back from linking the identity provider
+    if (sp.has("oidc")) toast.ok(t("sso.linked"));
+    else if (sp.has("error")) toast.err(new Error(tx("err." + sp.get("error"), t("err.oidc"))));
+    else return;
+    setSp({}, { replace: true });
+  }, [sp, setSp]);
   return (
     <>
       <PageHeader kicker={me.username} title={t("me.title")} />
       {me.must_enroll && <div role="status" className="mb-5 rounded-lg border border-brand/40 bg-brand/10 px-4 py-3 font-medium">{t("me.enroll")}</div>}
       {me.must_enroll ? <div className="max-w-[560px]"><Totp /></div> : (
         <div className="grid items-start gap-5 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-5"><Totp /><Password /><Recovery /><Export /><Delete /></div>
+          <div className="flex min-w-0 flex-col gap-5"><Totp />{(me.oidc_name || me.oidc_linked) && <Sso />}<Password /><Recovery /><Export /><Delete /></div>
           <div className="flex min-w-0 flex-col gap-5"><Sessions /><Activity /></div>
         </div>
       )}
@@ -49,7 +57,7 @@ function Totp() {
       {me?.totp_enabled ? (
         <div className="flex items-center justify-between gap-3"><span><Badge tone="brand">✓</Badge> {t("me.totpOn")}</span><Button size="sm" onClick={() => setOff(true)}>{t("me.totpDisable")}</Button></div>
       ) : !setup ? (
-        <div className="flex items-center justify-between gap-3"><span className="text-fg-soft">{t("me.totpOff")}</span><Button variant="primary" loading={start.isPending} onClick={() => start.mutate()}>{t("me.totpStart")}</Button></div>
+        <div className="flex items-center justify-between gap-3"><span className="text-fg-soft">{t(me?.oidc_session ? "me.totpSso" : "me.totpOff")}</span><Button variant={me?.oidc_session ? "secondary" : "primary"} loading={start.isPending} onClick={() => start.mutate()}>{t("me.totpStart")}</Button></div>
       ) : (
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); enable.mutate(); }}>
           <p className="m-0 text-fg-soft">{t("me.totpScan")}</p>
@@ -109,6 +117,14 @@ function Confirmed({ title, text, button, danger, run }: { title: string; text: 
   );
 }
 
+function Sso() {
+  const { me, refresh } = useAuth();
+  const name = me!.oidc_name || "SSO";
+  return me!.oidc_linked
+    ? <Confirmed title={t("sso.title", { name })} text={t("sso.unlinkText")} button={t("sso.unlink")} run={async (password) => { await post("/me/oidc/unlink", { password }); await refresh(); }} />
+    : <Confirmed title={t("sso.title", { name })} text={t("sso.linkText", { name })} button={t("sso.link")} run={async (password) => location.assign((await post<{ url: string }>("/me/oidc/link", { password })).url)} />;
+}
+
 function Recovery() {
   const [key, setKey] = useState("");
   return (
@@ -151,7 +167,7 @@ function Activity() {
   return (
     <Card title={t("me.activity")} pad={false}>
       <div className="scroll-thin max-h-[520px] overflow-y-auto">
-        {q.data?.map((e, i) => <div key={i} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-0"><span>{tx("act." + e.action, e.action)}{e.action.startsWith("user.") && <span className="text-fg-soft"> · {e.detail}</span>}{e.action.endsWith("_failed") && <> <Badge tone="warn">!</Badge></>}</span><span className="text-right text-[12px] text-fg-soft">{dateTime(e.at)}<span className="block">{e.ip}</span></span></div>)}
+        {q.data?.map((e, i) => <div key={i} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-0"><span>{tx("act." + e.action, e.action)}{/^(user|share)\./.test(e.action) && e.detail && <span className="text-fg-soft"> · {e.detail}</span>}{e.action.endsWith("_failed") && <> <Badge tone="warn">!</Badge></>}</span><span className="text-right text-[12px] text-fg-soft">{dateTime(e.at)}<span className="block">{e.ip}</span></span></div>)}
       </div>
     </Card>
   );

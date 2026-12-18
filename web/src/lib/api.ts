@@ -53,7 +53,7 @@ export const del = (p: string) => api<void>(p, { method: "DELETE" });
 
 export interface Me {
   id: string; username: string; role: "admin" | "user"; totp_enabled: boolean; must_enroll: boolean;
-  mfa_pending: boolean; version: string; idle_seconds: number;
+  mfa_pending: boolean; version: string; idle_seconds: number; oidc_linked: boolean; oidc_session: boolean; oidc_name: string;
 }
 
 export type Kind = "insurance" | "expense" | "income" | "saving";
@@ -63,21 +63,32 @@ export interface Contract {
   id: string; kind: Kind; category: string; name: string; provider: string; number: string;
   amount_cents: number; interval: number; first_due: string | null; end_date: string | null;
   term_end: string | null; notice_months: number; renewal_months: number;
-  deductible_cents: number; insured: string; coverages: Coverage[]; contact: Contact; claims_phone: string; portal: string; notes: string;
+  deductible_cents: number; insured: string; coverages: Coverage[]; contact: Contact; claims_phone: string; portal: string; notes: string; paid_by: string;
 }
 export interface PlanItem { title: string; amount_cents: number; due: string | null }
-export interface Plan { id: string; category: string; name: string; start: string | null; end: string | null; items: PlanItem[]; notes: string }
+export interface Plan { id: string; category: string; name: string; start: string | null; end: string | null; items: PlanItem[]; notes: string; paid_by: string }
 export interface Account {
   id: string; type: string; name: string; bank: string; iban: string; balance_cents: number; balance_date: string | null; liquid: boolean; notes: string;
 }
-export interface Booking { date: string; name: string; kind: Kind | "plan"; category: string; ref_id: string; amount_cents: number }
+export interface Booking { date: string; name: string; kind: Kind | "plan"; category: string; ref_id: string; amount_cents: number; space_id: string; space: string }
 export interface Month {
   month: string; income: number; insurance: number; expense: number; saving: number; plan: number; net: number; balance: number | null; bookings: Booking[];
 }
-export interface Deadline { ref_id: string; name: string; provider: string; kind: Kind; cancel_by: string; term_end: string }
+export interface Deadline { ref_id: string; name: string; provider: string; kind: Kind; cancel_by: string; term_end: string; space_id: string }
 export interface Overview {
   today: string; months: Month[]; upcoming: Booking[]; deadlines: Deadline[]; counts: Partial<Record<Kind, number>>;
-  accounts: number; plans: number; assets: number; debts: number;
+  accounts: number; plans: number; shared: number; assets: number; debts: number;
+}
+export type Area = "insurance" | "costs" | "income" | "investments" | "plans";
+export interface Member { user_id: string; username: string; accepted: boolean; weight: number }
+export interface Space {
+  id: string; area: Area | "shared"; name: string; owner_id: string; owner: string; own: boolean; accepted: boolean; members: Member[];
+}
+export interface Budget { id: string; name: string; category: string; amount_cents: number; start: string | null; end: string | null; notes: string }
+export interface Spending { id: string; budget_id: string; title: string; amount_cents: number; date: string | null; paid_by: string }
+export interface SharedMonth {
+  month: string; cost: number; bookings: Booking[]; budgets: { id: string; amount_cents: number; spent_cents: number }[];
+  members: { user_id: string; part: number; paid: number; owes: number }[]; transfers: { from: string; to: string; amount_cents: number }[];
 }
 export interface Doc { id: string; name: string; type: string; size: number; created_at: string }
 
@@ -89,4 +100,6 @@ export const CATEGORIES: Record<Kind, readonly string[]> = {
 };
 export const INTERVALS = [1, 2, 3, 4, 6, 12, 24, 0] as const;
 export const ACCOUNT_TYPES = ["checking", "savings", "depot", "pension", "property", "loan", "other"] as const;
+export const AREAS: readonly Area[] = ["insurance", "costs", "income", "investments", "plans"];
+export const BUDGET_TYPES = ["groceries", "household", "leisure", "children", "mobility", "health", "gifts", "other"] as const;
 export const PLAN_TYPES = ["holiday", "purchase", "event", "other"] as const;

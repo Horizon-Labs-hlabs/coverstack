@@ -10,6 +10,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -168,10 +169,13 @@ func TestDBNothingInPlaintext(t *testing.T) {
 	id := anna.do("POST", "/api/contracts", contract("Privathaftpflicht"), 201)["id"].(string)
 	anna.do("POST", "/api/accounts", m{"type": "checking", "name": "Haushaltskonto", "bank": "Musterbank", "iban": "DE89370400440532013000", "balance_cents": 123456, "balance_date": "2026-12-01", "liquid": true}, 201)
 	anna.do("POST", "/api/plans", m{"category": "holiday", "name": "Gardasee", "start": "2027-06-01", "items": []m{{"title": "Ferienhaus", "amount_cents": 98765, "due": "2027-03-01"}}}, 201)
+	home := anna.do("POST", "/api/spaces", m{"name": "Villa Kunterbunt"}, 201)["id"].(string)
+	anna.do("POST", "/api/spaces/"+home+"/budgets", m{"category": "groceries", "name": "Wocheneinkauf", "amount_cents": 76543, "start": "2026-12-01"}, 201)
+	anna.do("POST", "/api/spaces/"+home+"/spendings", m{"title": "Bauernmarkt", "amount_cents": 43219, "date": "2026-12-05"}, 201)
 	anna.raw("POST", "/api/contracts/"+id+"/documents", []byte("%PDF-1.7 Geheimer Vertragstext"), map[string]string{"Content-Type": "application/octet-stream", "X-Filename": "Police%202027.pdf"})
 
 	var dump strings.Builder
-	for _, table := range []string{"users", "sessions", "records", "documents", "audit_log", "invites"} {
+	for _, table := range []string{"users", "sessions", "records", "documents", "audit_log", "invites", "spaces", "space_members"} {
 		rows, err := e.pool.Query(context.Background(), `SELECT to_jsonb(t)::text FROM `+table+` t`)
 		if err != nil {
 			t.Fatal(err)
@@ -189,9 +193,12 @@ func TestDBNothingInPlaintext(t *testing.T) {
 	if !strings.Contains(hay, "anna") || len(hay) < 2000 {
 		t.Fatal("the dump does not look complete")
 	}
+	// bytea shows up as hex, where "5988" is nothing but noise: there only the
+	// hex form of the text counts.
+	plain := regexp.MustCompile(`\\\\x[0-9a-f]*`).ReplaceAllString(hay, "")
 	for _, secret := range []string{"haftpflicht", "Musterversicherung", "VS-4711", "Erika", "5988", "2027-01-01", "Haushaltskonto", "DE8937", "123456",
-		"Gardasee", "98765", "Geheimer", "Police", pass, recovery, strings.ReplaceAll(recovery, "-", "")} {
-		if strings.Contains(hay, strings.ToLower(secret)) || strings.Contains(hay, fmt.Sprintf("%x", secret)) {
+		"Gardasee", "98765", "Villa", "Kunterbunt", "Wocheneinkauf", "76543", "Bauernmarkt", "43219", "Geheimer", "Police", pass, recovery, strings.ReplaceAll(recovery, "-", "")} {
+		if strings.Contains(plain, strings.ToLower(secret)) || strings.Contains(hay, fmt.Sprintf("%x", secret)) {
 			t.Errorf("%q is readable in the database", secret)
 		}
 	}
@@ -217,14 +224,12 @@ func TestDBUsersAreIsolated(t *testing.T) {
 	anna.do("DELETE", "/api/contracts/"+id, nil, 404)
 	anna.do("GET", "/api/documents/"+docID, nil, 404)
 	anna.do("DELETE", "/api/documents/"+docID, nil, 404)
-	if got := anna.do("GET", "/api/contracts/"+id+"/documents", nil, 200)["raw"]; strings.TrimSpace(got.(string)) != "[]" {
-		t.Fatalf("admin sees foreign documents: %s", got)
-	}
+	anna.do("GET", "/api/contracts/"+id+"/documents", nil, 404)
 	if st, _, _ := anna.raw("POST", "/api/contracts/"+id+"/documents", []byte("%PDF-1.7 x"), map[string]string{"Content-Type": "application/octet-stream"}); st != 404 {
 		t.Fatalf("upload to a foreign contract: %d", st)
 	}
 	// Even a row moved to another owner in the database does not open.
-	if _, err := e.pool.Exec(context.Background(), `UPDATE records SET user_id=(SELECT id FROM users WHERE username='anna')`); err != nil {
+	if _, err := e.pool.Exec(context.Background(), `UPDATE records SET space_id=(SELECT s.id FROM spaces s JOIN users u ON u.id=s.owner_id WHERE username='anna' AND area='insurance')`); err != nil {
 		t.Fatal(err)
 	}
 	anna.do("GET", "/api/contracts", nil, 500)
@@ -241,7 +246,13 @@ func TestDBAccessMatrix(t *testing.T) {
 		"GET /api/me/sessions", "POST /api/me/sessions/revoke", "GET /api/me/activity", "POST /api/me/delete", "POST /api/export", "GET /api/overview", "GET /api/forecast",
 		"GET /api/contracts", "POST /api/contracts", "PUT /api/contracts" + id, "DELETE /api/contracts" + id, "GET /api/plans", "POST /api/plans", "PUT /api/plans" + id, "DELETE /api/plans" + id,
 		"GET /api/accounts", "POST /api/accounts", "PUT /api/accounts" + id, "DELETE /api/accounts" + id,
-		"GET /api/contracts" + id + "/documents", "POST /api/contracts" + id + "/documents", "GET /api/documents" + id, "DELETE /api/documents" + id}
+		"GET /api/contracts" + id + "/documents", "POST /api/contracts" + id + "/documents", "GET /api/documents" + id, "DELETE /api/documents" + id,
+		"POST /api/me/oidc/link", "POST /api/me/oidc/unlink", "POST /api/shares", "GET /api/spaces", "POST /api/spaces", "PATCH /api/spaces" + id, "DELETE /api/spaces" + id,
+		"POST /api/spaces" + id + "/accept", "DELETE /api/spaces" + id + "/members" + id, "GET /api/spaces" + id + "/month", "POST /api/contracts" + id + "/move", "POST /api/plans" + id + "/move",
+		"PUT /api/budgets" + id, "DELETE /api/budgets" + id, "PUT /api/spendings" + id, "DELETE /api/spendings" + id}
+	for _, kind := range []string{"contracts", "plans", "accounts", "budgets", "spendings"} {
+		userRoutes = append(userRoutes, "GET /api/spaces"+id+"/"+kind, "POST /api/spaces"+id+"/"+kind)
+	}
 	adminRoutes := []string{"GET /api/users", "PATCH /api/users" + id, "DELETE /api/users" + id, "GET /api/invites", "POST /api/invites", "DELETE /api/invites" + id}
 	for _, r := range append(userRoutes, adminRoutes...) {
 		method, path, _ := strings.Cut(r, " ")

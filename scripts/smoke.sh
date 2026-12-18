@@ -17,7 +17,7 @@ python3 ../scripts/demo.py "$URL" "$TOKEN" "$TMP/login.json"
 
 dc exec -T db pg_dump -U coverstack --inserts coverstack > "$TMP/dump.sql"
 grep -q "INSERT INTO public.records" "$TMP/dump.sql" || { echo "no records in the dump"; exit 1; }
-for word in Musterwerk Beispiel Gehalt Privathaftpflicht Ostsee Versicherungsschein 23125 DE89370400440532013000 %PDF; do
+for word in Zuhause Wocheneinkauf Wasserhahn Musterwerk Beispiel Gehalt Privathaftpflicht Ostsee Versicherungsschein 23125 DE89370400440532013000 %PDF; do
   # bytea columns are dumped as hex: look for both forms
   hex=$(printf %s "$word" | od -An -tx1 | tr -d ' \n')
   if grep -qiF -e "$word" -e "$hex" "$TMP/dump.sql"; then echo "PLAINTEXT IN DATABASE: $word"; exit 1; fi

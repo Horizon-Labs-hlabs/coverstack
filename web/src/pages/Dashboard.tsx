@@ -22,7 +22,7 @@ export function DashboardPage() {
   const o = q.data;
   const sum = (f: (m: Overview["months"][number]) => number) => o.months.reduce((a, m) => a + f(m), 0);
   const left = Math.round(sum((m) => m.net) / 12);
-  const empty = !o.counts.income && !o.counts.insurance && !o.counts.expense && !o.counts.saving && !o.plans;
+  const empty = !o.counts.income && !o.counts.insurance && !o.counts.expense && !o.counts.saving && !o.plans && !o.shared;
   return (
     <>
       <PageHeader kicker={t("nav.overview")} title={t("dash.hello", { name: me.username })} />
@@ -56,7 +56,7 @@ export function DashboardPage() {
           {o.deadlines.length === 0 ? <Empty>{t("dash.noDeadlines")}</Empty> : o.deadlines.map((d) => {
             const n = daysBetween(o.today, d.cancel_by);
             return (
-              <Link key={d.ref_id} to={d.kind === "insurance" ? "/insurance/" + d.ref_id : "/contracts?tab=" + d.kind} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-brand/5">
+              <Link key={d.ref_id} to={d.space_id ? "/household/" + d.space_id : d.kind === "insurance" ? "/insurance/" + d.ref_id : "/contracts?tab=" + d.kind} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-brand/5">
                 <BellRing size={16} className="shrink-0 text-fg-soft" />
                 <span className="min-w-0 flex-1"><span className="block truncate font-medium">{d.name}</span><span className="block text-[12px] text-fg-soft">{t("dash.cancelBy", { date: day(d.cancel_by) })}</span></span>
                 <Badge tone={n <= 14 ? "crit" : n <= 45 ? "warn" : "neutral"}>{n === 0 ? t("dash.today") : t("dash.inDays", { n })}</Badge>

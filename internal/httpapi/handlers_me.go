@@ -69,7 +69,11 @@ func (s *Server) freshSession(ctx context.Context, tx pgx.Tx, w http.ResponseWri
 		return err
 	}
 	audit.Log(ctx, tx, actor(r), action, "")
-	return s.createSession(ctx, tx, w, r, p.UserID, p.dek, false)
+	st := signedIn
+	if p.OIDC {
+		st = viaOIDC
+	}
+	return s.createSession(ctx, tx, w, r, p.UserID, p.dek, st)
 }
 
 // POST /api/me/recovery-key – replaces the recovery key; the old one stops working.
@@ -259,8 +263,12 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 	}
 	p, ctx := principal(r), r.Context()
 	if err := s.inTx(ctx, func(tx pgx.Tx) error {
-		if err := keepsAdmin(ctx, tx, p.UserID); err != nil {
+		admins, others, err := otherAdmins(ctx, tx, p.UserID)
+		if err != nil {
 			return err
+		}
+		if admins == 0 && others > 0 {
+			return errConflict("last_admin", "this is the last active admin")
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE id=$1`, p.UserID); err != nil {
 			return err

@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { CATEGORIES, INTERVALS, type Contract, type Coverage } from "../lib/api";
 import { useSave } from "../lib/records";
 import { t, tx } from "../lib/i18n";
+import { useBelongs } from "./Belongs";
 import { Button, Check, DateInput, ErrorBox, Field, Modal, MoneyInput, toast } from "./ui";
 
 const Section = ({ title }: { title: string }) => <h3 className="kicker mb-0 mt-3 text-fg-soft sm:col-span-2">{title}</h3>;
@@ -10,13 +11,14 @@ const Section = ({ title }: { title: string }) => <h3 className="kicker mb-0 mt-
 export function ContractForm({ initial, onClose }: { initial: Contract; onClose: () => void }) {
   const [c, setC] = useState(initial);
   const set = (p: Partial<Contract>) => setC((x) => ({ ...x, ...p }));
+  const belongs = useBelongs(c.id, c.paid_by);
   const save = useSave("contracts", () => { toast.ok(t("saved")); onClose(); });
   const ins = c.kind === "insurance", income = c.kind === "income";
   const num = (v: string, max: number) => Math.min(max, Math.max(0, Math.trunc(Number(v) || 0)));
   const cov = (i: number, p: Partial<Coverage>) => set({ coverages: c.coverages.map((x, k) => (k === i ? { ...x, ...p } : x)) });
   const contact = (p: Partial<Contract["contact"]>) => set({ contact: { ...c.contact, ...p } });
   return (
-    <Modal open wide onClose={onClose} title={t(c.id ? "form.edit" : "form.add", { what: t(`add.${c.kind}`) })} onSubmit={() => save.mutate(c)}
+    <Modal open wide onClose={onClose} title={t(c.id ? "form.edit" : "form.add", { what: t(`add.${c.kind}`) })} onSubmit={() => save.mutate({ value: { ...c, paid_by: belongs.paid_by }, target: belongs.target })}
       footer={<><Button onClick={onClose}>{t("cancel")}</Button><Button type="submit" variant="primary" loading={save.isPending}>{t("save")}</Button></>}>
       <div className="grid gap-3.5 sm:grid-cols-2">
         <div className="sm:col-span-2"><ErrorBox error={save.error} /></div>
@@ -24,6 +26,8 @@ export function ContractForm({ initial, onClose }: { initial: Contract; onClose:
         <Field label={t("category")}><select className="input" value={c.category} onChange={(e) => set({ category: e.target.value })}>{CATEGORIES[c.kind].map((k) => <option key={k} value={k}>{tx("cat." + k)}</option>)}</select></Field>
         <Field label={t(ins ? "c.insurer" : income ? "c.employer" : "c.provider")}><input className="input" maxLength={120} value={c.provider} onChange={(e) => set({ provider: e.target.value })} /></Field>
         {!income && <Field label={t(ins ? "c.policy" : "c.number")}><input className="input" maxLength={80} value={c.number} onChange={(e) => set({ number: e.target.value })} /></Field>}
+
+        {belongs.fields}
 
         <Section title={t("c.payment")} />
         <Field label={t("amount")}><MoneyInput required value={c.amount_cents} onChange={(v) => set({ amount_cents: v })} /></Field>

@@ -1,14 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { t } from "../lib/i18n";
+import { t, tx } from "../lib/i18n";
 import { Button, ErrorBox, Field } from "../components/ui";
 import { Lockup } from "../components/Logo";
 import { RecoveryKey } from "../components/RecoveryKey";
 
-type Step = "login" | "totp" | "recover" | "key";
+type Step = "login" | "totp" | "recover" | "key" | "sso";
+interface Ticket { known: boolean; username: string }
 
 export function LoginPage() {
   const { me, loading, refresh } = useAuth();
@@ -16,33 +17,45 @@ export function LoginPage() {
   const loc = useLocation();
   // The invitation token sits in the fragment: browsers never send it, so it appears in no log.
   const invited = loc.pathname === "/register";
-  const cfg = useQuery({ queryKey: ["authcfg"], queryFn: () => get<{ setup_required: boolean }>("/auth/config"), enabled: !invited });
-  const register = invited || !!cfg.data?.setup_required;
-  const [step, setStep] = useState<Step>("login");
+  const cfg = useQuery({ queryKey: ["authcfg"], queryFn: () => get<{ setup_required: boolean; oidc: string }>("/auth/config"), enabled: !invited });
+  // Coming back from the identity provider: "?oidc=1", or "?error=…" if it did not work out.
+  const query = new URLSearchParams(loc.search);
+  const back = query.has("oidc");
+  const ticket = useQuery({ queryKey: ["ticket"], queryFn: () => get<Ticket>("/auth/oidc/ticket"), enabled: back, staleTime: 0, gcTime: 0 });
+  const [step, setStep] = useState<Step>(back ? "sso" : "login");
+  const create = step === "sso" && ticket.data?.known === false;
+  const register = step !== "sso" && (invited || !!cfg.data?.setup_required);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<unknown>(null);
+  const [err, setErr] = useState<unknown>(() => (query.has("error") ? tx("err." + query.get("error"), t("err.oidc")) : null));
   const [key, setKey] = useState("");
   const [f, setF] = useState({ token: invited ? loc.hash.slice(1) : "", username: "", password: "", repeat: "", code: "", recovery: "" });
   const bind = (k: keyof typeof f) => ({ className: "input", value: f[k], onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value })) });
 
-  if (loading || cfg.isLoading) return null;
+  const suggested = ticket.data?.username;
+  useEffect(() => { if (suggested) setF((x) => ({ ...x, username: suggested })); }, [suggested]);
+  useEffect(() => { if (ticket.error) { setErr(ticket.error); setStep("login"); } }, [ticket.error]);
+
+  if (loading || cfg.isLoading || ticket.isLoading) return null;
   if (me && !me.mfa_pending && step !== "key") return <Navigate to="/" replace />;
 
   const go = (s: Step) => { setErr(null); setF((x) => ({ ...x, password: "", repeat: "", code: "" })); setStep(s); };
   const enter = async () => { await refresh(); nav("/", { replace: true }); };
   const submit = async () => {
     setErr(null);
-    if ((register || step === "recover") && step !== "totp" && f.password !== f.repeat) return setErr(t("password.mismatch"));
+    if ((register || create || step === "recover") && step !== "totp" && f.password !== f.repeat) return setErr(t("password.mismatch"));
     setBusy(true);
     try {
       if (step === "totp") {
         await post("/auth/totp", { code: f.code });
         await enter();
       } else if (step === "recover") {
-        const r = await post<{ mfa_required: boolean }>("/auth/recover", { username: f.username, recovery_key: f.recovery, password: f.password });
-        if (r.mfa_required) go("totp"); else await enter();
-      } else if (register) {
-        const r = await post<{ recovery_key: string }>("/auth/register", { token: f.token.trim(), username: f.username, password: f.password });
+        const r = await post<{ mfa_required?: boolean; oidc_required?: boolean }>("/auth/recover", { username: f.username, recovery_key: f.recovery, password: f.password });
+        if (r.oidc_required) location.assign("/api/auth/oidc/start"); else if (r.mfa_required) go("totp"); else await enter();
+      } else if (step === "sso" && !create) {
+        await post("/auth/oidc/unlock", { password: f.password });
+        await enter();
+      } else if (register || create) {
+        const r = await post<{ recovery_key: string }>("/auth/register", { token: f.token.trim(), username: f.username, password: f.password, oidc: create });
         history.replaceState(null, "", "/login");
         setKey(r.recovery_key);
         setStep("key");
@@ -51,7 +64,7 @@ export function LoginPage() {
         if (r.mfa_required) go("totp"); else await enter();
       }
     } catch (e) {
-      if (e instanceof ApiError && (e.code === "login_locked" || (step === "totp" && e.code === "unauthenticated"))) go("login");
+      if (e instanceof ApiError && (e.code === "login_locked" || e.code === "oidc_expired" || (step === "totp" && e.code === "unauthenticated"))) go("login");
       setF((x) => ({ ...x, code: "" }));
       setErr(e);
     } finally {
@@ -61,7 +74,7 @@ export function LoginPage() {
 
   const newPassword = (
     <>
-      <Field label={t(step === "recover" ? "recover.new" : "login.password")} hint={t("password.hint")}><input type="password" autoComplete="new-password" required minLength={12} {...bind("password")} /></Field>
+      <Field label={t(step === "recover" ? "recover.new" : create ? "sso.vaultPassword" : "login.password")} hint={t("password.hint")}><input type="password" autoComplete="new-password" required minLength={12} {...bind("password")} /></Field>
       <Field label={t("password.repeat")}><input type="password" autoComplete="new-password" required {...bind("repeat")} /></Field>
     </>
   );
@@ -73,6 +86,9 @@ export function LoginPage() {
   } else if (step === "recover") {
     [title, sub, button] = [t("recover.title"), t("recover.sub"), t("recover.do")];
     body = <>{username}<Field label={t("recover.key")}><input autoComplete="off" spellCheck={false} required {...bind("recovery")} className="input font-mono" /></Field>{newPassword}</>;
+  } else if (step === "sso") {
+    [title, sub, button] = create ? [t("sso.create"), t("sso.createSub"), t("setup.create")] : [t("sso.unlock"), t("sso.unlockSub", { name: f.username }), t("sso.open")];
+    body = create ? <>{username}{newPassword}</> : <Field label={t("sso.vaultPassword")}><input type="password" autoComplete="current-password" autoFocus required {...bind("password")} /></Field>;
   } else if (register) {
     [title, sub, button] = [t(invited ? "register.title" : "setup.title"), t(invited ? "register.sub" : "setup.sub"), t("setup.create")];
     body = <>{!invited && <Field label={t("setup.token")}><input autoComplete="off" spellCheck={false} required {...bind("token")} className="input font-mono" /></Field>}{username}{newPassword}</>;
@@ -93,8 +109,9 @@ export function LoginPage() {
               <ErrorBox error={err} />
               {body}
               <Button type="submit" variant="primary" loading={busy} className="py-2.5">{button}</Button>
-              {step === "login" && !register && <button type="button" className="text-[12.5px] text-fg-soft hover:text-fg" onClick={() => go("recover")}>{t("login.forgot")}</button>}
-              {(step === "totp" || step === "recover") && <button type="button" className="text-[12.5px] text-fg-soft hover:text-fg" onClick={() => go("login")}>{t("login.back")}</button>}
+              {step === "login" && !invited && cfg.data?.oidc && <a href="/api/auth/oidc/start" className="inline-flex items-center justify-center rounded-[9px] border border-line px-3.5 py-2.5 font-head text-[12.5px] font-bold tracking-wide hover:border-brand hover:text-brand">{t("sso.with", { name: cfg.data.oidc })}</a>}
+              {((step === "login" && !register) || (step === "sso" && !create)) && <button type="button" className="text-[12.5px] text-fg-soft hover:text-fg" onClick={() => go("recover")}>{t("login.forgot")}</button>}
+              {(step === "totp" || step === "recover" || step === "sso") && <button type="button" className="text-[12.5px] text-fg-soft hover:text-fg" onClick={() => go("login")}>{t("login.back")}</button>}
             </form>
           )}
         </div>

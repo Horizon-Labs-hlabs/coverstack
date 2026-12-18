@@ -8,7 +8,7 @@ import { dateTime } from "../lib/format";
 import { t } from "../lib/i18n";
 import { Badge, Button, Card, CopyButton, ErrorBox, Modal, PageHeader, toast, useConfirm } from "../components/ui";
 
-interface User { id: string; username: string; role: "admin" | "user"; disabled: boolean; totp_enabled: boolean; last_login_at: string | null }
+interface User { id: string; username: string; role: "admin" | "user"; disabled: boolean; totp_enabled: boolean; oidc_linked: boolean; last_login_at: string | null }
 interface Invite { id: string; role: string; created_by: string; expires_at: string }
 
 export function UsersPage() {
@@ -35,7 +35,7 @@ export function UsersPage() {
             <tbody>{users.data?.map((u) => (
               <tr key={u.id}>
                 <td className="font-medium">{u.username} {u.id === me.id && <Badge>{t("usr.you")}</Badge>} {u.disabled && <Badge tone="crit">{t("usr.disabled")}</Badge>}</td>
-                <td>{t(`usr.${u.role}`)}</td><td>{u.totp_enabled ? <Badge tone="brand">{t("yes")}</Badge> : <Badge tone="warn">{t("no")}</Badge>}</td><td className="num">{u.last_login_at ? dateTime(u.last_login_at) : t("usr.never")}</td>
+                <td>{t(`usr.${u.role}`)}</td><td>{u.oidc_linked ? <Badge tone="brand">SSO</Badge> : u.totp_enabled ? <Badge tone="brand">{t("yes")}</Badge> : <Badge tone="warn">{t("no")}</Badge>}</td><td className="num">{u.last_login_at ? dateTime(u.last_login_at) : t("usr.never")}</td>
                 <td className="whitespace-nowrap text-right">{u.id !== me.id && <>
                   <Button size="sm" variant="ghost" onClick={() => change.mutate({ ...u, role: u.role === "admin" ? "user" : "admin" })}>{t(u.role === "admin" ? "usr.makeUser" : "usr.makeAdmin")}</Button>
                   <Button size="sm" variant="ghost" onClick={() => change.mutate({ ...u, disabled: !u.disabled })}>{t(u.disabled ? "usr.enable" : "usr.disable")}</Button>

@@ -1,0 +1,33 @@
+# Rancher Fleet bundle for Coverstack. A GitRepo pointing at
+# deploy/kubernetes/coverstack deploys the Helm chart in this directory.
+defaultNamespace: coverstack
+
+# Pod Security Admission: the chart satisfies the "restricted" profile.
+namespaceLabels:
+  pod-security.kubernetes.io/enforce: restricted
+  pod-security.kubernetes.io/audit: restricted
+  pod-security.kubernetes.io/warn: restricted
+
+helm:
+  releaseName: coverstack
+  chart: ./
+  values:
+    image:
+      tag: latest
+      # Written by the release workflow after every release.
+      digest: ""
+    config:
+      baseURL: ""
+      trustedProxies: ""
+    # While the repository is private, so is the image (see docs/kubernetes.md):
+    # imagePullSecrets: [{ name: ghcr }]
+
+# Per-cluster overrides, selected via cluster labels in Rancher, e.g.:
+# targetCustomizations:
+#   - name: prod
+#     clusterSelector:
+#       matchLabels: { env: prod }
+#     helm:
+#       values:
+#         config: { baseURL: https://coverstack.example.com }
+#         postgres: { instances: 3, storage: { size: 50Gi } }

@@ -66,7 +66,7 @@ export const fileSize = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 
 
 const FIELDS: Record<string, string> = {
   name: "name", provider: "c.provider", number: "c.number", amount_cents: "amount", first_due: "c.firstDue", end_date: "c.end", "contact.email": "c.email", portal: "c.portal",
-  coverages: "c.coverages", items: "plan.items", iban: "IBAN", balance_cents: "acc.balance", balance_date: "acc.asOf", start: "plan.start", end: "plan.end", notice_months: "c.notice", renewal_months: "c.renewal",
+  coverages: "c.coverages", items: "plan.items", iban: "IBAN", balance_cents: "acc.balance", balance_date: "acc.asOf", start: "plan.start", end: "plan.end", notice_months: "c.notice", renewal_months: "c.renewal", date: "date", title: "hh.what", paid_by: "hh.paidBy", weights: "hh.split",
 };
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {

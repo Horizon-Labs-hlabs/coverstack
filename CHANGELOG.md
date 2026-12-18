@@ -17,4 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Overview** with the next 30 days and the cancellation deadlines of the next 120 days; **contacts** from all contracts.
 - **Encrypted vault per user**, recovery key, mandatory two-factor sign-in, invitations, security log, export and account
   deletion.
+- **Household:** shared costs, plans, budgets and expenses, with an adjustable split and monthly settling up. Your own part
+  flows into your monthly plan.
+- **Sharing:** read access to single areas (insurance, fixed costs, income, savings and investments, plans) for other users.
+  Every area has its own key; ending access changes it.
+- **Sign-in with OpenID Connect**, with group rules for access and admin role. The vault keeps its own password.
+- **Helm chart and Rancher Fleet bundles** with CloudNativePG; releases roll out through a commit.
 - German and English, light and dark mode, usable on the phone.
