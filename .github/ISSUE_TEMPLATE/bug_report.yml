@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security issues** must not be reported here – use private reporting (see SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Coverstack version
+      description: "Run `coverstack version` or look for `version` in the log line `coverstack listening`."
+      placeholder: v0.1.0
+    validations: { required: true }
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options: [Docker Compose, Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See error
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Please remove passwords, tokens and everything personal. Never post your own contracts, amounts or screenshots of them.
+      render: shell

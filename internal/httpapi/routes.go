@@ -1,0 +1,66 @@
+package httpapi
+
+import (
+	"net/http"
+
+	"coverstack/internal/planner"
+)
+
+const (
+	smallBody = 256 << 10
+	maxUpload = 10 << 20 // one document
+)
+
+func (s *Server) routes(mux *http.ServeMux) {
+	h := func(pattern string, min access, fn handlerFunc) { s.handle(mux, pattern, min, smallBody, fn) }
+
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.db.Ping(r.Context()); err != nil {
+			http.Error(w, "db unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	// sign-in (public)
+	h("GET /api/auth/config", public, s.authConfig)
+	h("POST /api/auth/register", public, s.register) // needs the setup token or an invitation
+	h("POST /api/auth/login", public, s.login)
+	h("POST /api/auth/totp", public, s.loginTOTP)
+	h("POST /api/auth/recover", public, s.recoverAccount)
+	h("POST /api/auth/logout", public, s.logout)
+	h("GET /api/auth/me", public, s.me)
+
+	// own account
+	h("POST /api/me/password", user, s.changePassword)
+	h("POST /api/me/recovery-key", user, s.rotateRecoveryKey)
+	h("POST /api/me/totp/setup", user, s.totpSetup)
+	h("POST /api/me/totp/enable", user, s.totpEnable)
+	h("POST /api/me/totp/disable", user, s.totpDisable)
+	h("GET /api/me/sessions", user, s.listSessions)
+	h("POST /api/me/sessions/revoke", user, s.revokeSessions)
+	h("GET /api/me/activity", user, s.activity)
+	h("POST /api/me/delete", user, s.deleteAccount)
+	h("POST /api/export", user, s.export)
+
+	// finances
+	crud[planner.Contract](s, h, "contracts", "contract")
+	crud[planner.Plan](s, h, "plans", "plan")
+	crud[planner.Account](s, h, "accounts", "account")
+	h("GET /api/overview", user, s.overview)
+	h("GET /api/forecast", user, s.forecast)
+
+	// documents of a contract
+	h("GET /api/contracts/{id}/documents", user, s.listDocuments)
+	s.handle(mux, "POST /api/contracts/{id}/documents", user, maxUpload, s.uploadDocument)
+	h("GET /api/documents/{id}", user, s.downloadDocument)
+	h("DELETE /api/documents/{id}", user, s.deleteDocument)
+
+	// user administration: accounts only, admins have no access to anybody's data
+	h("GET /api/users", admin, s.listUsers)
+	h("PATCH /api/users/{id}", admin, s.updateUser)
+	h("DELETE /api/users/{id}", admin, s.deleteUser)
+	h("GET /api/invites", admin, s.listInvites)
+	h("POST /api/invites", admin, s.createInvite)
+	h("DELETE /api/invites/{id}", admin, s.deleteInvite)
+}

@@ -1,0 +1,112 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/coverstack-logo-light.svg">
+    <img src="docs/assets/coverstack-logo.svg" alt="Coverstack" width="420">
+  </picture>
+</p>
+
+<p align="center">
+  <b>Your insurance, contracts and monthly finances in one encrypted place. Self-hosted.</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Horizon-Labs-hlabs/coverstack/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Horizon-Labs-hlabs/coverstack/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  <img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white">
+  <img alt="PostgreSQL 18" src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white">
+</p>
+
+<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/security.md">Security</a> · <a href="docs/dependencies.md">Dependencies</a> · <a href="CHANGELOG.md">Changelog</a></p>
+
+Which insurance do I have, and what does it cover? Who do I call after an accident? What will be debited in March?
+Coverstack answers this without digging through folders.
+
+<p align="center"><img src="docs/screenshots/dashboard.jpg" alt="Overview: money left per month, average spending, insurance per year, assets, a chart of planned spending for 12 months, the next bookings and cancellation deadlines" width="100%"></p>
+
+## What it does
+
+**Protection**
+- All insurance policies with benefits, limits, deductible and insured people.
+- Contact person, claims hotline and customer portal, one click away.
+- Term and notice period. Coverstack works out the day by which you have to cancel.
+- Documents (PDF, PNG, JPEG), stored encrypted.
+
+**Money**
+- Enter your salary, fixed costs and savings plans with their interval: monthly, quarterly, yearly and more.
+- The monthly plan shows up to 36 months ahead what comes, what goes and what is left. Insurance is already included.
+- Plan holidays and purchases with several payments, each in the month it is due.
+- Accounts and assets: net worth, and the expected balance at the end of each month.
+
+Coverstack plans with what you enter. It does not connect to your bank and gives no financial advice.
+
+| | |
+|---|---|
+| ![Monthly plan with stacked spending, income marks and the expected balance](docs/screenshots/forecast.jpg) | ![Insurance with benefits, contact person, documents and cancellation deadline](docs/screenshots/insurance.jpg) |
+| Monthly plan | Insurance in detail |
+
+<sub>Screenshots show invented data. The interface is available in German and English, light and <a href="docs/screenshots/dashboard-dark.jpg">dark</a>.</sub>
+
+## Security first
+
+- **Encrypted per user.** Each account has its own key, protected by its password. A database dump shows no contract, no
+  amount and no name of an insurer. CI checks exactly this on every change.
+- **Admins see no content.** They invite, lock and delete accounts. They cannot read or reset a vault.
+- **Two factors by default.** Authenticator app for everyone, recovery key for emergencies.
+- **Few dependencies.** 2 direct Go modules, 7 npm packages in the browser. [Each one has a reason](docs/dependencies.md).
+- **No telemetry, no outgoing connections, no third-party requests.**
+
+The [security architecture](docs/security.md) explains the threat model and also what Coverstack *cannot* protect against.
+
+## Quick start
+
+You need Docker with Compose.
+
+```sh
+git clone https://github.com/Horizon-Labs-hlabs/coverstack.git
+cd coverstack/deploy
+./gen-secrets.sh
+docker compose up -d --build
+docker compose logs app | grep setup_token
+```
+
+Open <http://localhost:8080> and create the first account with the token. It is valid for one hour. Then scan the QR code
+with your authenticator app and write down the recovery key.
+
+> [!IMPORTANT]
+> Back up the database and `deploy/secrets/encryption_key`, in different places. Without the key nobody can sign in.
+
+For access from other devices put a reverse proxy with TLS in front. A VPN or your home network is a better place than the
+open internet.
+
+## Configuration
+
+Set these in `deploy/.env`. The two TLS files and an external database need an entry in the Compose file.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CS_BASE_URL` | – | public address, e.g. `https://coverstack.example.com` |
+| `CS_PORT` | `127.0.0.1:8080` | published address (Compose) |
+| `CS_TRUSTED_PROXIES` | – | IPs or networks of your reverse proxy |
+| `CS_REQUIRE_MFA` | `true` | second factor for every account |
+| `CS_SESSION_IDLE` / `CS_SESSION_MAX` | `30m` / `12h` | end of a session without activity / at the latest |
+| `CS_TLS_CERT_FILE`, `CS_TLS_KEY_FILE` | – | TLS without a reverse proxy |
+| `CS_DATABASE_URL` | – | your own PostgreSQL 18 instead of the bundled one |
+| `CS_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+
+Every secret can come from a file: `CS_ENCRYPTION_KEY_FILE`, `CS_DB_PASSWORD_FILE`, `CS_DATABASE_URL_FILE`.
+
+**Lost your phone?** `docker compose exec app /coverstack reset-totp <user>` removes the second factor. The password is still required.
+
+**Update:** `git pull && docker compose up -d --build`. Migrations run on start. Make a backup first:
+`docker compose exec db pg_dump -U coverstack -Fc coverstack > coverstack.dump`
+
+## Tech stack
+
+Go (standard library, pgx), PostgreSQL 18, React 19, TypeScript, Tailwind. One static binary with the web app inside, in a
+distroless image of about 6 MB (compressed).
+
+[CONTRIBUTING.md](CONTRIBUTING.md) shows how to build and test. Please report security issues [privately](SECURITY.md).
+
+## License
+
+[AGPL-3.0](LICENSE). Coverstack is a project of [Horizon Labs](https://hlabs.biz).

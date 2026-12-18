@@ -1,0 +1,147 @@
+package planner
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+func d(s string) Date {
+	var v Date
+	if err := json.Unmarshal([]byte(`"`+s+`"`), &v); err != nil {
+		panic(err)
+	}
+	return v
+}
+
+func dates(ds []Date) (out []string) {
+	for _, x := range ds {
+		out = append(out, x.String())
+	}
+	return out
+}
+
+func eq(t *testing.T, got, want []string) {
+	t.Helper()
+	g, _ := json.Marshal(got)
+	w, _ := json.Marshal(want)
+	if string(g) != string(w) {
+		t.Fatalf("got %s, want %s", g, w)
+	}
+}
+
+func TestDueDates(t *testing.T) {
+	for name, tc := range map[string]struct {
+		c        Contract
+		from, to string
+		want     []string
+	}{
+		"month end does not drift": {Contract{Interval: 1, FirstDue: d("2027-01-31")}, "2027-01-01", "2027-04-30",
+			[]string{"2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"}},
+		"leap year": {Contract{Interval: 12, FirstDue: d("2024-02-29")}, "2027-01-01", "2028-12-31", []string{"2027-02-28", "2028-02-29"}},
+		"quarterly, started long ago": {Contract{Interval: 3, FirstDue: d("2001-02-15")}, "2027-01-01", "2027-12-31",
+			[]string{"2027-02-15", "2027-05-15", "2027-08-15", "2027-11-15"}},
+		"not before the first due date": {Contract{Interval: 1, FirstDue: d("2027-03-10")}, "2027-01-01", "2027-04-30", []string{"2027-03-10", "2027-04-10"}},
+		"end date is inclusive":         {Contract{Interval: 1, FirstDue: d("2027-01-01"), EndDate: d("2027-03-01")}, "2027-01-01", "2027-12-31", []string{"2027-01-01", "2027-02-01", "2027-03-01"}},
+		"once":                          {Contract{Interval: 0, FirstDue: d("2027-06-01")}, "2027-01-01", "2027-12-31", []string{"2027-06-01"}},
+		"once, outside":                 {Contract{Interval: 0, FirstDue: d("2026-06-01")}, "2027-01-01", "2027-12-31", nil},
+		"every two years":               {Contract{Interval: 24, FirstDue: d("2025-07-01")}, "2026-01-01", "2029-12-31", []string{"2027-07-01", "2029-07-01"}},
+	} {
+		t.Run(name, func(t *testing.T) { eq(t, dates(tc.c.Due(d(tc.from), d(tc.to))), tc.want) })
+	}
+}
+
+func TestForecast(t *testing.T) {
+	contracts := []Contract{
+		{ID: "1", Kind: Income, Name: "Gehalt", AmountCents: 320000, Interval: 1, FirstDue: d("2026-01-28")},
+		{ID: "2", Kind: Expense, Name: "Miete", AmountCents: 110000, Interval: 1, FirstDue: d("2026-01-01")},
+		{ID: "3", Kind: Insurance, Name: "Kfz", AmountCents: 60000, Interval: 12, FirstDue: d("2026-01-01")},
+		{ID: "4", Kind: Saving, Name: "ETF", AmountCents: 20000, Interval: 1, FirstDue: d("2026-01-15")},
+	}
+	plans := []Plan{{ID: "5", Name: "Italien", Items: []PlanItem{{"Flug", 45000, d("2027-01-20")}}}}
+	accounts := []Account{
+		{Liquid: true, BalanceCents: 100000, BalanceDate: d("2026-12-18")},
+		{Liquid: false, BalanceCents: 9999999, BalanceDate: d("2026-12-31")},
+	}
+	m := Forecast(contracts, plans, accounts, d("2026-12-18"), 2)
+	if len(m) != 2 || m[0].Month != "2026-12" || m[1].Month != "2027-01" {
+		t.Fatalf("months: %+v", m)
+	}
+	// December: rent (1st) and ETF (15th) are already part of the balance of the 18th.
+	if m[0].Net != 190000 || m[0].Balance == nil || *m[0].Balance != 420000 {
+		t.Fatalf("december: net %d balance %v", m[0].Net, m[0].Balance)
+	}
+	j := m[1]
+	if j.Income != 320000 || j.Expense != 110000 || j.Insurance != 60000 || j.Saving != 20000 || j.Plan != 45000 || j.Net != 85000 {
+		t.Fatalf("january: %+v", j)
+	}
+	if *j.Balance != 505000 {
+		t.Fatalf("january balance %d", *j.Balance)
+	}
+	if j.Bookings[0].Date.String() != "2027-01-01" || j.Bookings[len(j.Bookings)-1].Name != "Gehalt" {
+		t.Fatal("bookings must be sorted by date")
+	}
+	// An old balance is carried forward over the months in between.
+	old := []Account{{Liquid: true, BalanceCents: 0, BalanceDate: d("2026-10-31")}}
+	if m := Forecast(contracts, plans, old, d("2026-12-01"), 1); *m[0].Balance != 2*190000 {
+		t.Fatalf("carried balance %d", *m[0].Balance)
+	}
+	if m := Forecast(contracts, nil, nil, d("2026-12-01"), 1); m[0].Balance != nil {
+		t.Fatal("no liquid account: no balance")
+	}
+}
+
+func TestNextDeadline(t *testing.T) {
+	c := Contract{TermEnd: d("2025-12-31"), NoticeMonths: 3, RenewalMonths: 12}
+	for today, want := range map[string]string{
+		"2025-09-30": "2025-09-30", // the last day still counts
+		"2025-10-01": "2026-09-30",
+		"2026-12-18": "2027-09-30",
+	} {
+		if got, ok := c.NextDeadline(d(today)); !ok || got.CancelBy.String() != want {
+			t.Errorf("today %s: got %v %v, want %s", today, got.CancelBy, ok, want)
+		}
+	}
+	c.RenewalMonths = 0
+	if _, ok := c.NextDeadline(d("2026-01-01")); ok {
+		t.Error("ended without renewal")
+	}
+	c.RenewalMonths, c.EndDate = 12, d("2026-12-31")
+	if _, ok := c.NextDeadline(d("2026-01-01")); ok {
+		t.Error("already cancelled")
+	}
+}
+
+func TestValidate(t *testing.T) {
+	ok := func() Contract {
+		return Contract{Kind: Insurance, Category: "liability", Name: " Haftpflicht ", Interval: 12, AmountCents: 5900, FirstDue: d("2027-01-01")}
+	}
+	c := ok()
+	if err := c.Validate(); err != nil || c.Name != "Haftpflicht" || c.Coverages == nil {
+		t.Fatalf("valid contract: %v %+v", err, c)
+	}
+	for field, mod := range map[string]func(*Contract){
+		"kind":          func(c *Contract) { c.Kind = "x" },
+		"category":      func(c *Contract) { c.Category = "salary" },
+		"name":          func(c *Contract) { c.Name = "  " },
+		"interval":      func(c *Contract) { c.Interval = 5 },
+		"amount_cents":  func(c *Contract) { c.AmountCents = -1 },
+		"first_due":     func(c *Contract) { c.FirstDue = Date{} },
+		"end_date":      func(c *Contract) { c.EndDate = d("2026-01-01") },
+		"portal":        func(c *Contract) { c.Portal = "javascript:alert(1)" },
+		"contact.email": func(c *Contract) { c.Contact.Email = "a@b\r\nBcc: x@y" },
+	} {
+		c := ok()
+		mod(&c)
+		if e, isInv := c.Validate().(*Invalid); !isInv || e.Field != field { //nolint:errorlint // returned directly
+			t.Errorf("%s: got %v", field, e)
+		}
+	}
+	a := Account{Type: "checking", Name: "Giro", IBAN: "de89 3704 0044 0532 0130 00", BalanceDate: d("2026-12-01")}
+	if err := a.Validate(); err != nil || a.IBAN != "DE89370400440532013000" {
+		t.Fatalf("iban: %v %s", err, a.IBAN)
+	}
+	a.IBAN = "DE89370400440532013001"
+	if a.Validate() == nil {
+		t.Fatal("wrong check digit accepted")
+	}
+}

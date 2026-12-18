@@ -1,0 +1,10 @@
+version: "2"
+linters:
+  enable: [gosec, bodyclose, errorlint, noctx, sqlclosecheck, rowserrcheck, misspell, unconvert]
+  settings:
+    gosec:
+      excludes: [G104] # unchecked errors are covered by errcheck
+  exclusions:
+    rules:
+      - path: _test\.go # fixed test passwords, in-process requests
+        linters: [gosec, noctx]

@@ -1,0 +1,32 @@
+# Weekly dependency updates with a 7-day cooldown against malicious releases.
+# Security updates are not delayed. Every PR runs the full CI.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups: { go: { patterns: ["*"] } }
+    labels: [dependencies]
+  - package-ecosystem: npm # pnpm
+    directory: /web
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups: { web: { patterns: ["*"], update-types: [minor, patch] } }
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    labels: [dependencies]
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    labels: [dependencies]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups: { actions: { patterns: ["*"] } }
+    labels: [dependencies]
