@@ -54,7 +54,7 @@ If `main` is branch-protected, allow `github-actions[bot]` to push or the `fleet
            matchLabels: { coverstack: "true" }
    ```
 
-   **While the repository is private**, two more things are needed: `clientSecretName` in the GitRepo with a read-only
+   **If the repository or the image is private**, for example in your own fork, two more things are needed: `clientSecretName` in the GitRepo with a read-only
    deploy key, and a pull secret for the image, referenced as `imagePullSecrets: [{ name: ghcr }]` in `fleet.yaml`:
 
    ```sh

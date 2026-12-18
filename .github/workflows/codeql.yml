@@ -1,5 +1,5 @@
 # Static analysis of the Go and TypeScript code and of the workflows.
-# Code scanning is free for public repositories only, so it waits until this one is public.
+# Code scanning is free for public repositories only, so private forks skip it.
 name: codeql
 on:
   push:

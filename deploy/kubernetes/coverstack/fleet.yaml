@@ -19,7 +19,7 @@ helm:
     config:
       baseURL: ""
       trustedProxies: ""
-    # While the repository is private, so is the image (see docs/kubernetes.md):
+    # Only for a private image (see docs/kubernetes.md):
     # imagePullSecrets: [{ name: ghcr }]
 
 # Per-cluster overrides, selected via cluster labels in Rancher, e.g.:
