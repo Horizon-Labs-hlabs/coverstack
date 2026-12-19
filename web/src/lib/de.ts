@@ -78,6 +78,22 @@ export const de = {
   "ppl.editTitle": "Ansprechpartner bearbeiten", "ppl.addTitle": "Ansprechpartner hinzufügen", "ppl.assign": "Zuständig für", "ppl.assignHint": "Gilt für alle ausgewählten Verträge. Ein anderer Ansprechpartner wird dort ersetzt.",
   "ppl.instead": "bisher {name}", "ppl.none": "Wähl mindestens einen Vertrag aus.", "ppl.hotlines": "Schaden-Hotlines", "ppl.noContracts": "Trag zuerst einen Vertrag ein.",
 
+  "d.pension_type": "Art", "d.start_year": "Auszahlung ab (Jahr)", "d.balance": "Aktueller Wert", "d.return": "Erwartete Rendite pro Jahr", "d.income": "Bruttoeinkommen im Vorjahr", "d.children": "Kinder mit Kindergeld",
+  "d.children_until": "Kindergeld bis (Jahr)", "d.children_before_2008": "Davon vor 2008 geboren", "d.new_rules": "Gefördert nach den neuen Regeln ab 2027", "d.tax_rate": "Dein Grenzsteuersatz", "d.pension_guaranteed": "Monatliche Rente garantiert",
+  "d.pension_expected": "Monatliche Rente voraussichtlich", "o.pension_type.depot": "Altersvorsorgedepot", "o.pension_type.riester": "Riester-Rente", "o.pension_type.ruerup": "Rürup-Rente (Basisrente)",
+  "o.pension_type.company": "Betriebsrente", "o.pension_type.private": "Private Rente", "dh.balance": "Steht in der letzten Mitteilung deines Anbieters.", "dh.return": "Nach Kosten. Deine eigene Annahme, keine Zusage.",
+  "dh.income": "Rentenversicherungspflichtiges Einkommen. Daraus folgt dein Mindestbeitrag.", "dh.children": "Nur Kinder, für die du die Kinderzulage bekommst.", "dh.children_until": "Danach rechnet die Entwicklung ohne Kinderzulage. Leer heißt bis zur Rente.", "dh.tax_rate": "Steht zum Beispiel in deiner Steuersoftware.",
+  "dh.life_type": "Riester, Rürup und Altersvorsorgedepot trägst du unter Sparen & Anlegen als Altersvorsorge ein.", "rt.title": "Altersvorsorge",
+  "rt.empty": "Bearbeite den Vertrag und wähle die Art, dann siehst du hier Förderung und Entwicklung.", "rt.support": "Staatliche Förderung", "rt.supportIn": "Staatliche Förderung {year}", "rt.own": "Dein Beitrag im Jahr",
+  "rt.basic": "Grundzulage", "rt.children": "Kinderzulage", "rt.sum": "Zulagen im Jahr", "rt.full": "Beitrag für die volle Zulage", "rt.reached": "erreicht",
+  "rt.needIncome": "Trag dein Bruttoeinkommen im Vorjahr ein, dann rechnet Coverstack deine Zulagen aus.", "rt.tax": "Steuerersparnis im Jahr", "rt.upTo": "bis zu {amount}",
+  "rt.taxHint": "Beitrag mal Grenzsteuersatz. Den Höchstbetrag teilst du dir mit den Beiträgen zur gesetzlichen Rente. Die spätere Rente ist steuerpflichtig.",
+  "rt.newHint": "50 Cent je Euro bis 360 € im Jahr, dann 25 Cent bis 1.800 €. Je Kind 1 € je Euro, höchstens 300 €. Voraussetzung sind 120 € im Jahr. Grenzen gelten je Person, nicht je Vertrag. Ohne Steuervorteil und Berufseinsteigerbonus.",
+  "rt.riesterHint": "Volle Zulage ab 4 % des Vorjahreseinkommens abzüglich Zulagen, höchstens 2.100 € und mindestens 60 € im Jahr. Darunter wird anteilig gekürzt. Ohne Steuervorteil und Berufseinsteigerbonus.",
+  "rt.growth": "So kann es wachsen", "rt.yearEnd": "Ende", "rt.paid": "Eingezahlt ab heute", "rt.extra": "Zulagen & Zuschüsse", "rt.value": "Wert",
+  "rt.plan": "Auf 20 Jahre verteilt wären das rund {amount} im Monat, ohne weitere Rendite.", "rt.growthHint": "Gerechnet mit deiner Annahme zur Rendite, vor Steuern und Inflation. Keine Zusage.",
+  "rt.noReturn": "Ohne Rendite gerechnet. Trag eine erwartete Rendite ein, um die Entwicklung zu sehen.",
+
   "ln.title": "Verknüpfte Dokumente", "ln.hint": "Verweis auf Unterlagen in deinem Dokumentenarchiv, zum Beispiel Paperless-ngx: Dokument dort öffnen und die Adresse aus dem Browser hier einfügen. Auch eine gefilterte Liste geht.", "ln.url": "Adresse", "ln.name": "Titel (optional)", "ln.add": "Dokument verknüpfen", "ln.paperless": "Paperless-Dokument {id}",
 
   "ins.title": "Deine Versicherungen", "ins.empty": "Noch keine Versicherung eingetragen. Nimm dir einen Ordner vor und fang mit der Haftpflicht an.", "ins.search": "Suchen …", "ins.notFound": "Diesen Vertrag gibt es nicht.",

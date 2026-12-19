@@ -4,11 +4,11 @@ import { CATEGORIES, INTERVALS, type Contract, type Part } from "../lib/api";
 import { newPart, useSave } from "../lib/records";
 import { money } from "../lib/format";
 import { t, tx } from "../lib/i18n";
-import { cleanContract, COMBI, partsTotal } from "../lib/insurance";
+import { cleanContract, COMBI, isPension, partsTotal } from "../lib/insurance";
 import { useBelongs } from "./Belongs";
 import { ContactFields } from "./ContactFields";
 import { LinkFields } from "./DocLinks";
-import { BenefitFields } from "./InsuranceDetails";
+import { BenefitFields, DetailFields } from "./InsuranceDetails";
 import { Button, DateInput, ErrorBox, Field, Modal, MoneyInput, toast } from "./ui";
 
 const Section = ({ title }: { title: string }) => <h3 className="kicker mb-0 mt-3 text-fg-soft sm:col-span-2">{title}</h3>;
@@ -55,6 +55,11 @@ export function ContractForm({ initial, onClose }: { initial: Contract; onClose:
             <Field label={t("c.notice")}><input type="number" min={0} max={24} className="input" value={c.notice_months} onChange={(e) => set({ notice_months: num(e.target.value, 24) })} /></Field>
             <Field label={t("c.renewal")} hint={t("c.renewalHint")}><input type="number" min={0} max={60} className="input" value={c.renewal_months} onChange={(e) => set({ renewal_months: num(e.target.value, 60) })} /></Field>
           </div>
+        </>}
+
+        {isPension(c) && <>
+          <Section title={t("rt.title")} />
+          <DetailFields category={c.category} value={c.details ?? {}} onChange={(details) => set({ details })} />
         </>}
 
         {ins && combi && <>

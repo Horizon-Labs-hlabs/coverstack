@@ -74,11 +74,14 @@ const (
 // Combi is the category of a contract that bundles several insurances.
 const Combi = "combi"
 
+// Retirement is the category of a savings contract with a pension plan.
+const Retirement = "retirement"
+
 var Categories = map[string][]string{
 	Insurance: {Combi, "liability", "household", "building", "car", "disability", "life", "health", "dental", "legal", "accident", "travel", "pet", "other"},
 	Expense:   {"housing", "energy", "telecom", "mobility", "living", "streaming", "membership", "loan", "childcare", "tax", "other"},
 	Income:    {"salary", "bonus", "benefits", "pension", "rental", "other"},
-	Saving:    {"etf", "savings", "retirement", "building_society", "other"},
+	Saving:    {"etf", "savings", Retirement, "building_society", "other"},
 }
 
 // Intervals in months; 0 is a single payment.

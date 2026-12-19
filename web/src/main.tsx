@@ -59,6 +59,7 @@ function App() {
           <Route path="insurance/:id" element={<InsuranceDetailPage />} />
           <Route path="contacts" element={<ContactsPage />} />
           <Route path="contracts" element={<ContractsPage />} />
+          <Route path="contracts/:id" element={<InsuranceDetailPage />} />
           <Route path="plans" element={<PlansPage />} />
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="household" element={<HouseholdsPage />} />

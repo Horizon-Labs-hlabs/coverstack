@@ -25,6 +25,7 @@ Coverstack beantwortet das, ohne dass du in Ordnern wühlst.
 
 - **Versicherungen** mit den Werten, die zur Art passen, Leistungen, Selbstbeteiligung, Ansprechpartner, Schaden-Hotline und verschlüsselten Dokumenten.
 - **Kombi-Verträge** mit mehreren Versicherungen. Ein Ansprechpartner, zum Beispiel dein Makler, gilt für beliebig viele Verträge.
+- **Altersvorsorge:** Riester, Rürup und das neue Altersvorsorgedepot mit Zulagen und möglicher Entwicklung.
 - **Verweise auf Dokumente** in Paperless-ngx oder einem anderen Archiv.
 - **Kündigungsfristen:** Coverstack rechnet aus, bis wann du kündigen musst.
 - **Monatsplan:** Gehalt, feste Kosten und Sparraten mit ihrem Intervall eintragen, bis zu 36 Monate vorausschauen.

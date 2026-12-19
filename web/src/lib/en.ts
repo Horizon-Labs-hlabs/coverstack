@@ -78,6 +78,21 @@ export const en: Record<keyof typeof de, string> = {
   "ppl.usedInOne": "Also used in another contract. You can change it under Contacts.", "ppl.new": "Contact", "ppl.editTitle": "Edit contact", "ppl.addTitle": "Add contact", "ppl.assign": "Responsible for", "ppl.assignHint": "Applies to all selected contracts. Another contact there is replaced.",
   "ppl.instead": "currently {name}", "ppl.none": "Select at least one contract.", "ppl.hotlines": "Claims hotlines", "ppl.noContracts": "Enter a contract first.",
 
+  "d.pension_type": "Type", "d.start_year": "Payout from (year)", "d.balance": "Current value", "d.return": "Expected return per year", "d.income": "Gross income last year", "d.children": "Children with child benefit",
+  "d.children_until": "Child benefit until (year)", "d.children_before_2008": "Of these born before 2008", "d.new_rules": "Subsidised under the new rules from 2027", "d.tax_rate": "Your marginal tax rate", "d.pension_guaranteed": "Guaranteed monthly pension",
+  "d.pension_expected": "Expected monthly pension", "o.pension_type.depot": "Pension savings account (Altersvorsorgedepot)", "o.pension_type.riester": "Riester pension", "o.pension_type.ruerup": "Rürup pension (Basisrente)",
+  "o.pension_type.company": "Company pension", "o.pension_type.private": "Private pension", "dh.balance": "See the latest statement of your provider.", "dh.return": "After costs. Your own assumption, not a promise.",
+  "dh.income": "Income subject to pension insurance. Your minimum payment follows from it.", "dh.children": "Only children you receive the child allowance for.", "dh.children_until": "After that the child allowance is left out of the growth. Empty means until retirement.", "dh.tax_rate": "Your tax software shows it, for example.",
+  "dh.life_type": "Enter Riester, Rürup and pension savings accounts under Saving & investing as Retirement.", "rt.title": "Retirement", "rt.empty": "Edit the contract and choose the type to see subsidies and growth here.",
+  "rt.support": "State subsidy", "rt.supportIn": "State subsidy {year}", "rt.own": "Your payments per year", "rt.basic": "Basic allowance", "rt.children": "Child allowance", "rt.sum": "Allowances per year",
+  "rt.full": "Payment for the full allowance", "rt.reached": "reached", "rt.needIncome": "Enter your gross income of last year and Coverstack works out your allowances.", "rt.tax": "Tax savings per year",
+  "rt.upTo": "up to {amount}", "rt.taxHint": "Payments times marginal tax rate. The limit is shared with your payments to the state pension. The pension itself will be taxed.",
+  "rt.newHint": "50 cents per euro up to €360 a year, then 25 cents up to €1,800. Per child €1 per euro, at most €300. Requires €120 a year. Limits apply per person, not per contract. Without tax benefits and the bonus for young savers.",
+  "rt.riesterHint": "Full allowance from 4 % of last year's income minus allowances, at most €2,100 and at least €60 a year. Paying less reduces it in proportion. Without tax benefits and the bonus for young savers.",
+  "rt.growth": "How it may grow", "rt.yearEnd": "End of", "rt.paid": "Paid in from today", "rt.extra": "Allowances & extras", "rt.value": "Value",
+  "rt.plan": "Spread over 20 years that would be about {amount} per month, without further returns.", "rt.growthHint": "Based on the return you expect, before taxes and inflation. Not a promise.",
+  "rt.noReturn": "Calculated without any return. Enter an expected return to see how it may grow.",
+
   "ln.title": "Linked documents", "ln.hint": "Links to papers in your document archive, for example Paperless-ngx: open the document there and paste the address from the browser here. A filtered list works, too.", "ln.url": "Address", "ln.name": "Title (optional)", "ln.add": "Link a document", "ln.paperless": "Paperless document {id}",
 
   "ins.title": "Your insurance", "ins.empty": "No insurance entered yet. Grab a folder and start with your liability insurance.", "ins.search": "Search …", "ins.notFound": "This contract does not exist.",

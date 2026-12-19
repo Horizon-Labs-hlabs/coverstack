@@ -7,7 +7,8 @@ import { addMonths, day, fileSize, money, nextDue, perYear, today } from "../lib
 import { t, tx } from "../lib/i18n";
 import { isEnded, newContract, useDelete, usePlace, useRecords } from "../lib/records";
 import { DetailList, headline, Projection } from "../components/InsuranceDetails";
-import { COMBI, policies } from "../lib/insurance";
+import { COMBI, isPension, policies } from "../lib/insurance";
+import { Retirement } from "../components/Retirement";
 import { DocAnchor } from "../components/DocLinks";
 import { ContractForm } from "../components/ContractForm";
 import { Badge, Button, Card, Empty, ErrorBox, KV, PageHeader, Spinner, toast, useConfirm } from "../components/ui";
@@ -63,30 +64,31 @@ function cancelBy(c: Contract, now: string): string | null {
   return null;
 }
 
+/** An insurance or a pension plan. */
 export function InsuranceDetailPage() {
   const { base, writable, id: space } = usePlace();
-  const list = base || "/insurance";
   const { id } = useParams();
   const nav = useNavigate();
   const q = useRecords("contracts");
   const [edit, setEdit] = useState(false);
   const confirm = useConfirm();
-  const remove = useDelete("contracts", () => { toast.ok(t("deleted")); nav(list); });
   const c = q.data?.find((x) => x.id === id);
+  const saving = c?.kind === "saving", list = base || (saving ? "/contracts?tab=saving" : "/insurance");
+  const remove = useDelete("contracts", () => { toast.ok(t("deleted")); nav(list); });
   if (q.isLoading) return <Spinner />;
   if (!c) return <Empty>{q.error ? <ErrorBox error={q.error} /> : t("ins.notFound")}</Empty>;
   const now = today(), due = nextDue(c, now), cancel = cancelBy(c, now);
   const tel = (v: string) => v && <a className="inline-flex items-center gap-1.5 text-brand-deep dark:text-brand-lite" href={"tel:" + v.replace(/[^\d+]/g, "")}><Phone size={13} />{v}</a>;
   return (
     <>
-      <Link to={list} className="mb-3 inline-flex items-center gap-1 text-[12.5px] text-fg-soft hover:text-fg"><ArrowLeft size={14} /> {t(space ? "back" : "nav.insurance")}</Link>
+      <Link to={list} className="mb-3 inline-flex items-center gap-1 text-[12.5px] text-fg-soft hover:text-fg"><ArrowLeft size={14} /> {t(space ? "back" : saving ? "kind.saving" : "nav.insurance")}</Link>
       <PageHeader kicker={tx("cat." + c.category)} title={c.name} sub={c.provider}
         actions={writable && <><Button icon={<Pencil size={14} />} onClick={() => setEdit(true)}>{t("edit")}</Button>
           <Button variant="danger" aria-label={t("delete")} icon={<Trash2 size={14} />} loading={remove.isPending} onClick={async () => { if (await confirm.ask(t("confirm.delete", { name: c.name }))) remove.mutate(c.id); }} /></>} />
       <ErrorBox error={remove.error} />
       <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-5">
-          {policies(c).map((p, i) => <Policy key={i} c={p} title={c.category === COMBI ? [tx("cat." + p.category), p.name !== tx("cat." + p.category) && p.name].filter(Boolean).join(" · ") : t("c.coverages")} share={c.category === COMBI ? p.amount_cents : 0} />)}
+          {isPension(c) ? <Retirement c={c} /> : policies(c).map((p, i) => <Policy key={i} c={p} title={c.category === COMBI ? [tx("cat." + p.category), p.name !== tx("cat." + p.category) && p.name].filter(Boolean).join(" · ") : t("c.coverages")} share={c.category === COMBI ? p.amount_cents : 0} />)}
           <Documents contract={c.id} links={c.links ?? []} />
           {c.notes && <Card title={t("notes")}><p className="m-0 whitespace-pre-wrap">{c.notes}</p></Card>}
         </div>
@@ -100,7 +102,7 @@ export function InsuranceDetailPage() {
             <KV label={t("c.contactName")}>{c.contact.name}{c.contact.role && <span className="block text-[12.5px] text-fg-soft">{c.contact.role}</span>}</KV>
             <KV label={t("c.phone")}>{tel(c.contact.phone)}</KV>
             <KV label={t("c.email")}>{c.contact.email && <a className="inline-flex items-center gap-1.5 break-all text-brand-deep dark:text-brand-lite" href={"mailto:" + encodeURIComponent(c.contact.email)}><Mail size={13} className="shrink-0" />{c.contact.email}</a>}</KV>
-            <KV label={t("c.claims")}>{tel(c.claims_phone)}</KV>
+            {!saving && <KV label={t("c.claims")}>{tel(c.claims_phone)}</KV>}
             {/^https?:\/\//.test(c.portal) && <KV label="Portal"><a className="inline-flex items-center gap-1.5 text-brand-deep dark:text-brand-lite" href={c.portal} target="_blank" rel="noopener noreferrer">{t("c.openPortal")} <ExternalLink size={13} /></a></KV>}
           </dl></Card>
           <Card title={t("c.term")}><dl className="m-0">

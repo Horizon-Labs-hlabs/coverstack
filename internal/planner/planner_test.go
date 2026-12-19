@@ -163,6 +163,18 @@ func TestValidate(t *testing.T) {
 			t.Errorf("details %s %v: %v", tc.category, tc.details, err)
 		}
 	}
+	pension := func(category string, details map[string]any) error {
+		c := Contract{Kind: Saving, Category: category, Name: "Rente", Interval: 1, FirstDue: d("2027-01-01"), Details: details}
+		return c.Validate()
+	}
+	if err := pension(Retirement, map[string]any{"pension_type": "depot", "start_year": 2055.0, "children": 2.0}); err != nil {
+		t.Error(err)
+	}
+	for category, details := range map[string]map[string]any{Retirement: {"pension_type": "lottery"}, "etf": {"pension_type": "depot"}, "other": {"sum": 1.0}} {
+		if pension(category, details) == nil {
+			t.Errorf("accepted %v for %s", details, category)
+		}
+	}
 	bundle := func(parts ...Part) Contract {
 		c := ok()
 		c.Category, c.Parts = Combi, parts

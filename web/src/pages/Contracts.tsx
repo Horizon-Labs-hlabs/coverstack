@@ -5,6 +5,7 @@ import type { Contract, Kind } from "../lib/api";
 import { day, money, nextDue, perYear, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
 import { isEnded, newContract, useDelete, usePlace, useRecords } from "../lib/records";
+import { isPension } from "../lib/insurance";
 import { DocAnchor } from "../components/DocLinks";
 import { ContractForm } from "../components/ContractForm";
 import { Badge, Button, Card, Empty, ErrorBox, PageHeader, Spinner, Tabs, toast, useConfirm } from "../components/ui";
@@ -26,7 +27,9 @@ export function ContractsPage() {
   );
 }
 
-/** The contracts of the current place. Insurance has a page of its own with benefits and documents. */
+const sub = (c: Contract) => [c.provider, isPension(c) && c.details?.pension_type && tx("o.pension_type." + c.details.pension_type)].filter(Boolean).join(" · ");
+
+/** The contracts of the current place. Insurance and pension plans have a page of their own with details and documents. */
 export function ContractTable({ kinds, payer }: { kinds: readonly Kind[]; payer?: (id: string) => string }) {
   const { base, writable } = usePlace();
   const q = useRecords("contracts");
@@ -47,7 +50,7 @@ export function ContractTable({ kinds, payer }: { kinds: readonly Kind[]; payer?
               <thead><tr><th>{t("name")}</th><th>{t("category")}</th><th>{t("c.interval")}</th><th>{t("c.next")}</th><th className="!text-right">{t("amount")}</th><th><span className="sr-only">{t("edit")}</span></th></tr></thead>
               <tbody>{rows.map((c) => (
                 <tr key={c.id} className={isEnded(c, now) ? "opacity-60" : ""}>
-                  <td>{c.kind === "insurance" ? <Link to={`${base}/${c.id}`} className="font-medium text-brand-deep dark:text-brand-lite">{c.name}</Link> : <span className="font-medium">{c.name}</span>}{payer?.(c.paid_by) && <> <Badge>{t("hh.paidByName", { name: payer(c.paid_by) })}</Badge></>}{c.provider && <span className="block text-[12.5px] text-fg-soft">{c.provider}</span>}{!!c.links?.length && <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px]">{c.links.map((l, i) => <DocAnchor key={i} link={l} />)}</span>}</td>
+                  <td>{c.kind === "insurance" || isPension(c) ? <Link to={`${base || (isPension(c) ? "/contracts" : "/insurance")}/${c.id}`} className="font-medium text-brand-deep dark:text-brand-lite">{c.name}</Link> : <span className="font-medium">{c.name}</span>}{payer?.(c.paid_by) && <> <Badge>{t("hh.paidByName", { name: payer(c.paid_by) })}</Badge></>}{sub(c) && <span className="block text-[12.5px] text-fg-soft">{sub(c)}</span>}{!!c.links?.length && <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px]">{c.links.map((l, i) => <DocAnchor key={i} link={l} />)}</span>}</td>
                   <td>{tx("cat." + c.category)}</td>
                   <td className="whitespace-nowrap">{t(`interval.${c.interval}` as "interval.1")}</td>
                   <td className="num">{isEnded(c, now) ? <Badge>{t("c.ended")}</Badge> : <>{day(nextDue(c, now))}{c.end_date && <span className="block text-[12px] text-fg-soft">{t("c.endsOn", { date: day(c.end_date) })}</span>}</>}</td>

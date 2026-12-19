@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-19
+
+### Added
+- **Pension plans:** Riester, Rürup, the new Altersvorsorgedepot, company and private pensions under *Savings*. Each has its own page
+  with documents, the state subsidy (including the rules from 2027) and how the value may grow with the return you expect.
+- Health insurance: hospital pay per day.
+
 ## [0.1.3] - 2026-12-19
 
 ### Added

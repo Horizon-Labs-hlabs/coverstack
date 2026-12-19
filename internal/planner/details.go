@@ -25,7 +25,7 @@ var (
 
 func choice(options ...string) detail { return detail{options: options} }
 
-// Details lists the values per insurance category. web/src/lib/insurance.ts
+// Details lists the values per insurance category, plus those of a pension plan. web/src/lib/insurance.ts
 // mirrors it and adds the order and the labels.
 var Details = map[string]map[string]detail{
 	"liability":  {"sum": cents, "persons": choice("single", "couple", "family")},
@@ -36,13 +36,16 @@ var Details = map[string]map[string]detail{
 	"life": {"life_type": choice("term", "endowment", "annuity"), "death_sum": cents, "payout_guaranteed": cents, "payout_expected": cents,
 		"pension": cents, "until_year": year, "premium_growth": percent},
 	"health": {"health_type": choice("public", "private", "supplement"), "extra_rate": percent, "outpatient": percent, "inpatient": percent, "dental": percent,
-		"room": choice("single", "double", "multi"), "sick_pay": cents, "sick_pay_from": count, "employer_share": cents, "refund": cents, "relief": cents},
+		"room": choice("single", "double", "multi"), "sick_pay": cents, "sick_pay_from": count, "hospital_day": cents, "employer_share": cents, "refund": cents, "relief": cents},
 	"dental":   {"prosthesis": percent, "treatment": percent, "prophylaxis": cents, "start_limit": cents},
 	"legal":    {"sum": cents, "waiting_months": count},
 	"accident": {"base_sum": cents, "progression": {max: 1000_00}, "death_sum": cents, "pension": cents, "hospital_day": cents},
 	"travel":   {"sum": cents, "trip_days": count},
 	"pet":      {"sum": cents, "year_limit": cents, "share": percent},
 	"other":    {"sum": cents},
+	Retirement: {"pension_type": choice("riester", "ruerup", "depot", "company", "private"), "start_year": year, "balance": cents, "return": percent, "premium_growth": percent,
+		"income": cents, "children": count, "children_before_2008": count, "children_until": year, "new_rules": yes, "tax_rate": percent, "employer_share": cents,
+		"payout_guaranteed": cents, "pension_guaranteed": cents, "pension_expected": cents},
 }
 
 // validateDetails accepts only known values of the category. Numbers arrive as
@@ -52,7 +55,7 @@ func validateDetails(kind, category string, details *map[string]any) error {
 		*details = map[string]any{}
 	}
 	var known map[string]detail
-	if kind == Insurance {
+	if kind == Insurance || kind == Saving && category == Retirement {
 		known = Details[category]
 	}
 	for key, v := range *details {

@@ -103,6 +103,8 @@ contract("expense", "streaming", "Musik-Abo", "", 17.99, 1, date(-6, 20))
 contract("expense", "childcare", "Kita", "Kita Beispielstraße", 185, 1, date(-6, 1))
 contract("saving", "etf", "ETF-Sparplan", "Musterbank", 250, 1, date(-6, 2))
 contract("saving", "savings", "Notgroschen", "Musterbank", 150, 1, date(-6, 2))
+contract("saving", "retirement", "Altersvorsorgedepot", "Musterbank", 100, 1, date(1, 5), details={"pension_type": "depot", "start_year": today.year + 31, "return": 500, "children": 1, "children_until": today.year + 18})
+contract("saving", "retirement", "Riester", "Muster Leben", 80, 1, date(-6, 1), contact=broker, details={"pension_type": "riester", "start_year": today.year + 31, "balance": 1_430_000, "return": 200, "income": 4_800_000, "children": 1, "children_until": today.year + 18, "pension_guaranteed": 11800})
 
 call("/plans", {"category": "holiday", "name": "Sommerurlaub an der Ostsee", "start": date(7, 11), "end": date(7, 25), "notes": "", "items": [
     {"title": "Anzahlung Ferienhaus", "amount_cents": 42000, "due": date(1, 20)}, {"title": "Restzahlung Ferienhaus", "amount_cents": 98000, "due": date(6, 11)}, {"title": "Urlaubskasse", "amount_cents": 90000, "due": date(7, 11)}]})
