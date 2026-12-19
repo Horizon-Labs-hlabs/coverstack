@@ -11,12 +11,14 @@
 
 <p align="center">
   <a href="https://github.com/Horizon-Labs-hlabs/coverstack/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Horizon-Labs-hlabs/coverstack/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Horizon-Labs-hlabs/coverstack/releases"><img alt="Latest version" src="https://img.shields.io/github/v/tag/Horizon-Labs-hlabs/coverstack?sort=semver&label=version"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  <a href="https://github.com/Horizon-Labs-hlabs/coverstack/pkgs/container/coverstack"><img alt="Container image on ghcr.io" src="https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white"></a>
   <img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white">
   <img alt="PostgreSQL 18" src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white">
 </p>
 
-<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/security.md">Security</a> · <a href="docs/dependencies.md">Dependencies</a> · <a href="docs/kubernetes.md">Kubernetes</a> · <a href="docs/oidc.md">OIDC</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="https://hlabs.biz/coverstack.html">Website</a> · <a href="README.de.md">Deutsch</a> · <a href="docs/security.md">Security</a> · <a href="docs/dependencies.md">Dependencies</a> · <a href="docs/kubernetes.md">Kubernetes</a> · <a href="docs/oidc.md">OIDC</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 Which insurance do I have, and what does it cover? Who do I call after an accident? What will be debited in March?
 Coverstack answers this without digging through folders.
@@ -84,6 +86,17 @@ with your authenticator app and write down the recovery key.
 > [!IMPORTANT]
 > Back up the database and `deploy/secrets/encryption_key`, in different places. Without the key nobody can sign in.
 
+**Use the ready-made image** instead of building it yourself: release images for amd64 and arm64 are on
+`ghcr.io/horizon-labs-hlabs/coverstack`. Put this line into `deploy/.env`:
+
+```sh
+CS_IMAGE=ghcr.io/horizon-labs-hlabs/coverstack:latest
+```
+
+Then start it with `docker compose pull app && docker compose up -d`, without `--build`. Every image since 0.1.1 has a
+signed build provenance. Check it with
+`gh attestation verify oci://ghcr.io/horizon-labs-hlabs/coverstack:latest --repo Horizon-Labs-hlabs/coverstack`.
+
 For access from other devices put a reverse proxy with TLS in front. A VPN or your home network is a better place than the
 open internet.
 
@@ -112,7 +125,8 @@ Every secret can come from a file: `CS_ENCRYPTION_KEY_FILE`, `CS_DB_PASSWORD_FIL
 
 **Lost your phone?** `docker compose exec app /coverstack reset-totp <user>` removes the second factor. The password is still required.
 
-**Update:** `git pull && docker compose up -d --build`. Migrations run on start. Make a backup first:
+**Update:** `git pull && docker compose up -d --build`, or `docker compose pull app && docker compose up -d` with the
+ready-made image. Migrations run on start. Make a backup first:
 `docker compose exec db pg_dump -U coverstack -Fc coverstack > coverstack.dump`
 
 ## Tech stack
@@ -124,4 +138,4 @@ distroless image of about 6 MB (compressed).
 
 ## License
 
-[AGPL-3.0](LICENSE). Coverstack is a project of [Horizon Labs](https://hlabs.biz).
+[AGPL-3.0](LICENSE). [Coverstack](https://hlabs.biz/coverstack.html) is a project of [Horizon Labs](https://hlabs.biz).

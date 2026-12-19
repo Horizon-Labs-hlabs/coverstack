@@ -7,7 +7,14 @@
 
 <p align="center"><b>Deine Versicherungen, Verträge und Monatsfinanzen an einem verschlüsselten Ort. Auf deinem eigenen Server.</b></p>
 
-<p align="center"><a href="README.md">English</a> · <a href="docs/security.md">Sicherheit</a> · <a href="docs/kubernetes.md">Kubernetes</a> · <a href="docs/oidc.md">OIDC</a> (englisch)</p>
+<p align="center">
+  <a href="https://github.com/Horizon-Labs-hlabs/coverstack/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Horizon-Labs-hlabs/coverstack/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Horizon-Labs-hlabs/coverstack/releases"><img alt="Aktuelle Version" src="https://img.shields.io/github/v/tag/Horizon-Labs-hlabs/coverstack?sort=semver&label=version"></a>
+  <a href="LICENSE"><img alt="Lizenz: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  <a href="https://github.com/Horizon-Labs-hlabs/coverstack/pkgs/container/coverstack"><img alt="Container-Image auf ghcr.io" src="https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white"></a>
+</p>
+
+<p align="center"><a href="https://hlabs.biz/coverstack.html">Website</a> · <a href="README.md">English</a> · <a href="docs/security.md">Sicherheit</a> · <a href="docs/kubernetes.md">Kubernetes</a> · <a href="docs/oidc.md">OIDC</a> (englisch)</p>
 
 Welche Versicherung habe ich, und was deckt sie ab? Wen rufe ich nach einem Schaden an? Was wird im März abgebucht?
 Coverstack beantwortet das, ohne dass du in Ordnern wühlst.
@@ -50,10 +57,14 @@ docker compose logs app | grep setup_token
 Öffne <http://localhost:8080> und lege mit dem Token das erste Konto an. Sichere danach die Datenbank und
 `deploy/secrets/encryption_key` an verschiedenen Orten. Ohne den Schlüssel kann sich niemand anmelden.
 
+**Lieber das fertige Image?** Es liegt für amd64 und arm64 unter `ghcr.io/horizon-labs-hlabs/coverstack`. Trage in
+`deploy/.env` die Zeile `CS_IMAGE=ghcr.io/horizon-labs-hlabs/coverstack:latest` ein und starte mit
+`docker compose pull app && docker compose up -d`, ohne `--build`.
+
 Für Kubernetes gibt es ein Helm-Chart mit [Rancher Fleet](docs/kubernetes.md).
 
 Alle Einstellungen stehen in der [englischen README](README.md#configuration).
 
 ## Lizenz
 
-[AGPL-3.0](LICENSE). Coverstack ist ein Projekt von [Horizon Labs](https://hlabs.biz).
+[AGPL-3.0](LICENSE). [Coverstack](https://hlabs.biz/coverstack.html) ist ein Projekt von [Horizon Labs](https://hlabs.biz).
