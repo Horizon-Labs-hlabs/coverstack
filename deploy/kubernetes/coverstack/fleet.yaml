@@ -15,7 +15,7 @@ helm:
     image:
       tag: latest
       # Written by the release workflow after every release.
-      digest: "sha256:04d7cc1e9c9e69a2172c01cde53f783002cad05b1d1ab1dc90faf9ac2efcf059"
+      digest: "sha256:17c6ac74de2c0a2927c663632a7a18bcf18e19713c1ebd44e8da1a9d08d07d77"
   # Your own settings live in a Secret in your cluster, not in this public file.
   # It must exist before the first rollout and wins over the values above.
   # See docs/kubernetes.md.
