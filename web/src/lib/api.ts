@@ -66,25 +66,27 @@ export interface Part extends Benefits { name: string }
 /** A document elsewhere, for example in Paperless-ngx. */
 export interface DocLink { title: string; url: string }
 export interface Contact { name: string; role: string; phone: string; email: string }
+export interface Exception { month: string; amount_cents: number; note: string }
 export interface Contract {
   id: string; kind: Kind; category: string; name: string; provider: string; number: string;
-  amount_cents: number; interval: number; first_due: string | null; end_date: string | null;
+  amount_cents: number; interval: number; first_due: string | null; end_date: string | null; exceptions?: Exception[] | null;
   term_end: string | null; notice_months: number; renewal_months: number;
   deductible_cents: number; insured: string; coverages: Coverage[]; details?: Details | null; parts?: Part[] | null; contact: Contact; claims_phone: string; portal: string; links?: DocLink[] | null; notes: string; paid_by: string;
 }
 export interface PlanItem { title: string; amount_cents: number; due: string | null }
 export interface Plan { id: string; category: string; name: string; start: string | null; end: string | null; items: PlanItem[]; notes: string; paid_by: string }
+export interface Statement { date: string; balance_cents: number }
 export interface Account {
-  id: string; type: string; name: string; bank: string; iban: string; balance_cents: number; balance_date: string | null; liquid: boolean; notes: string;
+  id: string; type: string; name: string; bank: string; iban: string; balance_cents: number; balance_date: string | null; liquid: boolean; notes: string; history?: Statement[] | null;
 }
-export interface Booking { date: string; name: string; kind: Kind | "plan"; category: string; ref_id: string; amount_cents: number; space_id: string; space: string }
+export interface Booking { date: string; name: string; kind: Kind | "plan"; category: string; ref_id: string; amount_cents: number; usual_cents?: number; note?: string; space_id: string; space: string }
 export interface Month {
   month: string; income: number; insurance: number; expense: number; saving: number; plan: number; net: number; balance: number | null; bookings: Booking[];
 }
 export interface Deadline { ref_id: string; name: string; provider: string; kind: Kind; cancel_by: string; term_end: string; space_id: string }
 export interface Overview {
   today: string; months: Month[]; upcoming: Booking[]; deadlines: Deadline[]; counts: Partial<Record<Kind, number>>;
-  accounts: number; plans: number; shared: number; assets: number; debts: number;
+  accounts: number; plans: number; shared: number; assets: number; debts: number; estimate: { account_id: string; balance_cents: number } | null;
 }
 export type Area = "insurance" | "costs" | "income" | "investments" | "plans";
 export interface Member { user_id: string; username: string; accepted: boolean; weight: number }

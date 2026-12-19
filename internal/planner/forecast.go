@@ -10,8 +10,10 @@ type Booking struct {
 	Category    string `json:"category"`
 	RefID       string `json:"ref_id"`
 	AmountCents int64  `json:"amount_cents"`
-	SpaceID     string `json:"space_id"` // set for the own part of a shared space
-	Space       string `json:"space"`    // and its name
+	UsualCents  *int64 `json:"usual_cents,omitempty"` // set if the amount of this month is an exception
+	Note        string `json:"note,omitempty"`        // and why
+	SpaceID     string `json:"space_id"`              // set for the own part of a shared space
+	Space       string `json:"space"`                 // and its name
 }
 
 // Ledger is everything one person plans with: their own contracts and plans
@@ -78,12 +80,18 @@ func Bookings(contracts []Contract, plans []Plan, from, to Date) []Booking {
 	out := []Booking{}
 	for i := range contracts {
 		c := &contracts[i]
-		amount := -c.AmountCents
+		sign := int64(-1)
 		if c.Kind == Income {
-			amount = c.AmountCents
+			sign = 1
 		}
 		for _, d := range c.Due(from, to) {
-			out = append(out, Booking{Date: d, Name: c.Name, Kind: c.Kind, Category: c.Category, RefID: c.ID, AmountCents: amount})
+			b := Booking{Date: d, Name: c.Name, Kind: c.Kind, Category: c.Category, RefID: c.ID, AmountCents: sign * c.AmountCents}
+			// A payment that is left out stays in the list, so the plan shows why it is missing.
+			if k := slices.IndexFunc(c.Exceptions, func(e Exception) bool { return e.Month == d.Month() }); k >= 0 {
+				usual := b.AmountCents
+				b.AmountCents, b.UsualCents, b.Note = sign*c.Exceptions[k].AmountCents, &usual, c.Exceptions[k].Note
+			}
+			out = append(out, b)
 		}
 	}
 	for _, p := range plans {
@@ -99,8 +107,8 @@ func Bookings(contracts []Contract, plans []Plan, from, to Date) []Booking {
 
 // Forecast computes n months starting with the month of from.
 //
-// The balance starts from the liquid accounts: their balances count as known
-// on the most recent balance date, and every booking after that day is added.
+// The balance starts from the liquid accounts. Every booking after the day the
+// paying account was last known is added.
 func Forecast(l *Ledger, accounts []Account, from Date, n int) []Month {
 	from = from.FirstOfMonth()
 	var balance int64
@@ -112,6 +120,10 @@ func Forecast(l *Ledger, accounts []Account, from Date, n int) []Month {
 				anchor = a.BalanceDate
 			}
 		}
+	}
+	// A newer statement of another account says nothing about the paying one.
+	if a := paying(accounts); a != nil {
+		anchor = a.BalanceDate
 	}
 	if !anchor.IsZero() && anchor.Before(from) {
 		for _, b := range l.Bookings(anchor.AddDays(1), from.AddDays(-1)) {
@@ -148,6 +160,52 @@ func Forecast(l *Ledger, accounts []Account, from Date, n int) []Month {
 		out = append(out, m)
 	}
 	return out
+}
+
+// paying is the account all payments go through: the only liquid checking
+// account, or the only liquid one. Nil if that is not clear.
+func paying(accounts []Account) *Account {
+	var checking, liquid []*Account
+	for i := range accounts {
+		if a := &accounts[i]; a.Liquid {
+			liquid = append(liquid, a)
+			if a.Type == "checking" {
+				checking = append(checking, a)
+			}
+		}
+	}
+	switch {
+	case len(checking) == 1:
+		return checking[0]
+	case len(liquid) == 1:
+		return liquid[0]
+	}
+	return nil
+}
+
+// Estimate is what the paying account should hold today.
+type Estimate struct {
+	AccountID    string `json:"account_id"`
+	BalanceCents int64  `json:"balance_cents"`
+}
+
+// EstimateToday adds the planned bookings since the last statement. Nil if
+// there were none, or if the statement is older than two
+// months: too much unplanned spending is missing by then.
+func EstimateToday(l *Ledger, accounts []Account, today Date) *Estimate {
+	a := paying(accounts)
+	if a == nil || !a.BalanceDate.Before(today) || a.BalanceDate.Before(today.AddMonths(-2)) {
+		return nil
+	}
+	list := l.Bookings(a.BalanceDate.AddDays(1), today)
+	if len(list) == 0 {
+		return nil
+	}
+	e := &Estimate{a.ID, a.BalanceCents}
+	for _, b := range list {
+		e.BalanceCents += b.AmountCents
+	}
+	return e
 }
 
 // Deadline is the last day to cancel a contract before it renews.

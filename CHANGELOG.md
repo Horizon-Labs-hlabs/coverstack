@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-19
+
+### Added
+- **For your adviser:** one page with assets, savings, pension plans and insurance, made to be shown. Details open on a click, sections
+  can be hidden, and full screen leaves out the menu. The monthly budget with your income is hidden until you switch it on.
+- **Balances over time:** enter a new balance instead of editing the account, or update all accounts in one list. Earlier balances
+  are kept and show how your net worth develops. Old balances are marked.
+- **Exceptions:** leave out a bonus once, or enter another salary for single months, for example for unpaid leave. Works for
+  every regular income, cost and savings plan. The monthly plan shows the usual amount and the reason.
+- Single payments such as a bonus have a button of their own.
+- The balance of your checking account is estimated for today from the last one and the planned bookings.
+
+### Fixed
+- The monthly plan left out payments when another account had a newer balance than the checking account.
+
 ## [0.1.4] - 2026-12-19
 
 ### Added

@@ -12,8 +12,8 @@ export function BookingList({ items, to }: { items: Booking[]; to?: string }) {
         <li key={i} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
           <span className="num w-[58px] shrink-0 text-[12.5px] text-fg-soft">{dayShort(b.date)}</span>
           <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" title={t(`kind.${b.kind}`)} style={{ background: b.kind === "income" ? "var(--fg)" : `var(--c-${b.kind})` }} />
-          <span className="min-w-0 flex-1"><Link to={to ?? target(b)} className="block truncate font-medium hover:text-brand-deep dark:hover:text-brand-lite">{b.name}</Link><span className="block text-[12px] text-fg-soft">{tx("cat." + b.category)}{b.space && ` · ${t("hh.yourPart", { name: b.space })}`}</span></span>
-          <span className={cx("num", b.amount_cents > 0 && "font-semibold text-brand-deep dark:text-brand-lite")}>{b.amount_cents > 0 && "+"}{money(b.amount_cents)}</span>
+          <span className="min-w-0 flex-1"><Link to={to ?? target(b)} className="block truncate font-medium hover:text-brand-deep dark:hover:text-brand-lite">{b.name}</Link><span className="block text-[12px] text-fg-soft">{tx("cat." + b.category)}{b.space && ` · ${t("hh.yourPart", { name: b.space })}`}{b.usual_cents !== undefined && ` · ${t("ex.instead", { amount: money(Math.abs(b.usual_cents)) })}`}{b.note && ` · ${b.note}`}</span></span>
+          <span className={cx("num", b.amount_cents > 0 && "font-semibold text-brand-deep dark:text-brand-lite")}>{b.amount_cents > 0 && "+"}{b.usual_cents !== undefined && !b.amount_cents ? t("ex.skipped") : money(b.amount_cents)}</span>
         </li>
       ))}
     </ul>

@@ -59,6 +59,18 @@ export function nextDue(c: { first_due: string | null; end_date: string | null; 
   return c.end_date && d > c.end_date ? null : d;
 }
 
+/** All due dates from one day to another, both included. */
+export function dueDates(c: Parameters<typeof nextDue>[0], from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let k = 0; c.first_due; k++) {
+    const d = addMonths(c.first_due, k * c.interval);
+    if (d > to || (c.end_date && d > c.end_date)) break;
+    if (d >= from) out.push(d);
+    if (c.interval === 0) break;
+  }
+  return out;
+}
+
 /** 250 → "2,5 %": shares and growth rates are hundredths of a percent. */
 export const percent = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 2 }).format(v / 10_000);
 
@@ -82,7 +94,7 @@ export function linkTitle(l: { title: string; url: string }): string {
 export const fileSize = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(n / 1e6).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`);
 
 const FIELDS: Record<string, string> = {
-  name: "name", provider: "c.provider", number: "c.number", amount_cents: "amount", first_due: "c.firstDue", end_date: "c.end", "contact.email": "c.email", portal: "c.portal", links: "ln.title",
+  name: "name", provider: "c.provider", number: "c.number", amount_cents: "amount", first_due: "c.firstDue", end_date: "c.end", "contact.email": "c.email", portal: "c.portal", links: "ln.title", exceptions: "ex.title",
   coverages: "c.coverages", details: "c.coverages", items: "plan.items", iban: "IBAN", balance_cents: "acc.balance", balance_date: "acc.asOf", start: "plan.start", end: "plan.end", notice_months: "c.notice", renewal_months: "c.renewal", date: "date", title: "hh.what", paid_by: "hh.paidBy", weights: "hh.split",
 };
 export function errorText(e: unknown): string {

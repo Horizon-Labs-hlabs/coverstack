@@ -76,8 +76,9 @@ with os.fdopen(fd, "w") as f:
 broker = {"name": "Kim Sommer", "role": "Versicherungsbüro", "phone": "+49 30 23125 001", "email": "kim.sommer@example.com"}
 term = lambda months, notice=3: {"term_end": date(months, 28), "notice_months": notice, "renewal_months": 12}
 
-contract("income", "salary", "Gehalt", "Musterwerk GmbH", 3480, 1, date(-6, 28))
+contract("income", "salary", "Gehalt", "Musterwerk GmbH", 3480, 1, date(-6, 28), exceptions=[{"month": date(3, 28)[:7], "amount_cents": 174000, "note": "Unbezahlter Urlaub"}])
 contract("income", "bonus", "Weihnachtsgeld", "Musterwerk GmbH", 1400, 12, f"{today.year}-11-28")
+contract("income", "bonus", "Projektprämie", "Musterwerk GmbH", 900, 0, date(2, 15))
 contract("income", "benefits", "Kindergeld", "Familienkasse", 259, 1, date(-6, 12))
 
 main = contract("insurance", "liability", "Privathaftpflicht Familie", "Beispiel Versicherung", 74.9, 12, date(2, 1), number="PH-0000-1234", insured="Alex, Kim und Kind", deductible_cents=15000, contact=broker,
@@ -112,7 +113,7 @@ call("/plans", {"category": "purchase", "name": "Neue Winterreifen", "start": da
 
 iso = today.isoformat()
 for kind, name, bank, euro, liquid in (("checking", "Girokonto", "Musterbank", 2840.15, True), ("savings", "Notgroschen", "Musterbank", 7600, False), ("depot", "ETF-Depot", "Musterbank", 18420.6, False), ("loan", "Autokredit", "Autobank Beispiel", -6200, False)):
-    call("/accounts", {"type": kind, "name": name, "bank": bank, "iban": "DE89370400440532013000" if kind == "checking" else "", "balance_cents": round(euro * 100), "balance_date": iso, "liquid": liquid, "notes": ""})
+    call("/accounts", {"type": kind, "name": name, "bank": bank, "iban": "DE89370400440532013000" if kind == "checking" else "", "balance_cents": round(euro * 100), "balance_date": (today - dt.timedelta(days=12)).isoformat() if liquid else iso, "liquid": liquid, "history": [{"date": (today - dt.timedelta(days=12 + 30 * k)).isoformat(), "balance_cents": round(euro * (100 + 2 * k if kind == "loan" else 100 - 3 * k + (k * 7) % 5))} for k in range(1, 13)], "notes": ""})
 call(f"/contracts/{main['id']}/documents", b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n", **{"Content-Type": "application/octet-stream", "X-Filename": "Versicherungsschein%202026.pdf"})
 
 # a household: rent and power move in, with budgets and a few expenses

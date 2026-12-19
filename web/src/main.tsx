@@ -11,6 +11,7 @@ import { Layout } from "./components/Layout";
 import { Spinner, Toaster } from "./components/ui";
 import { LoginPage } from "./pages/Login";
 import { DashboardPage } from "./pages/Dashboard";
+import { ReviewPage } from "./pages/Review";
 import { InsurancePage, InsuranceDetailPage } from "./pages/Insurance";
 import { ContractsPage } from "./pages/Contracts";
 import { ContactsPage } from "./pages/Contacts";
@@ -55,6 +56,7 @@ function App() {
         <Route element={<Protected><Layout /></Protected>}>
           <Route index element={<DashboardPage />} />
           <Route path="forecast" element={<ForecastPage />} />
+          <Route path="review" element={<ReviewPage />} />
           <Route path="insurance" element={<InsurancePage />} />
           <Route path="insurance/:id" element={<InsuranceDetailPage />} />
           <Route path="contacts" element={<ContactsPage />} />

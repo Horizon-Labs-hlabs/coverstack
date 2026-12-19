@@ -25,6 +25,9 @@ Coverstack beantwortet das, ohne dass du in Ordnern wühlst.
 
 - **Versicherungen** mit den Werten, die zur Art passen, Leistungen, Selbstbeteiligung, Ansprechpartner, Schaden-Hotline und verschlüsselten Dokumenten.
 - **Kombi-Verträge** mit mehreren Versicherungen. Ein Ansprechpartner, zum Beispiel dein Makler, gilt für beliebig viele Verträge.
+- **Ausnahmen:** Bonus fällt aus, weniger Gehalt wegen unbezahltem Urlaub? Trag es nur für diese Monate ein.
+- **Stände mit Verlauf:** Neuer Kontostand in Sekunden, dazu die Entwicklung deines Vermögens.
+- **Beratung:** Vermögen, Vorsorge und Absicherung auf einer Seite, im Vollbild und mit Details per Klick.
 - **Altersvorsorge:** Riester, Rürup und das neue Altersvorsorgedepot mit Zulagen und möglicher Entwicklung.
 - **Verweise auf Dokumente** in Paperless-ngx oder einem anderen Archiv.
 - **Kündigungsfristen:** Coverstack rechnet aus, bis wann du kündigen musst.

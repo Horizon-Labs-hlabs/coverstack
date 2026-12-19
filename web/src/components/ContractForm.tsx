@@ -45,8 +45,8 @@ export function ContractForm({ initial, onClose }: { initial: Contract; onClose:
         <Section title={t("c.payment")} />
         {sum > 0 ? <Field label={t("amount")} hint={t("cb.sum")}><input className="input num text-right" readOnly value={money(sum)} /></Field> : <Field label={t("amount")}><MoneyInput required value={c.amount_cents} onChange={(v) => set({ amount_cents: v })} /></Field>}
         <Field label={t("c.interval")}><select className="input" value={c.interval} onChange={(e) => set({ interval: Number(e.target.value) })}>{INTERVALS.map((i) => <option key={i} value={i}>{t(`interval.${i}`)}</option>)}</select></Field>
-        <Field label={t("c.firstDue")} hint={t("c.firstDueHint")}><DateInput required value={c.first_due} onChange={(v) => set({ first_due: v })} /></Field>
-        <Field label={`${t("c.end")} (${t("optional")})`} hint={t("c.endHint")}><DateInput value={c.end_date} onChange={(v) => set({ end_date: v })} /></Field>
+        <Field label={t(c.interval ? "c.firstDue" : "ex.due")} hint={c.interval ? t("c.firstDueHint") : undefined}><DateInput required value={c.first_due} onChange={(v) => set({ first_due: v })} /></Field>
+        {(c.interval > 0 || ins || c.end_date) && <Field label={`${t("c.end")} (${t("optional")})`} hint={t("c.endHint")}><DateInput value={c.end_date} onChange={(v) => set({ end_date: v })} /></Field>}
 
         {!income && <>
           <Section title={t("c.term")} />

@@ -151,7 +151,11 @@ func (s *Shared) bookings(from, to Date) []Booking {
 func (s *Shared) Part(user string, from, to Date) []Booking {
 	out := []Booking{}
 	for _, b := range s.bookings(from, to) {
-		if b.AmountCents = Split(b.AmountCents, s.Weights)[user]; b.AmountCents != 0 {
+		if b.UsualCents != nil {
+			usual := Split(*b.UsualCents, s.Weights)[user]
+			b.UsualCents = &usual
+		}
+		if b.AmountCents = Split(b.AmountCents, s.Weights)[user]; b.AmountCents != 0 || b.UsualCents != nil && *b.UsualCents != 0 {
 			b.Space, b.SpaceID = s.Name, s.ID
 			out = append(out, b)
 		}

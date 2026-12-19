@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/mail"
 	"net/url"
 	"slices"
@@ -122,6 +123,14 @@ type Part struct {
 	Details         map[string]any `json:"details"`
 }
 
+// Exception is another amount for the payment of one month: 0 if it is not
+// paid at all. The months around it stay as they are.
+type Exception struct {
+	Month       string `json:"month"` // 2027-03
+	AmountCents int64  `json:"amount_cents"`
+	Note        string `json:"note"`
+}
+
 type Contract struct {
 	ID       string `json:"id"`
 	Kind     string `json:"kind"`
@@ -134,6 +143,8 @@ type Contract struct {
 	Interval    int   `json:"interval"`
 	FirstDue    Date  `json:"first_due"` // any due date; the rhythm follows from it
 	EndDate     Date  `json:"end_date"`  // no bookings after this day
+
+	Exceptions []Exception `json:"exceptions"` // one per month, by month
 
 	TermEnd       Date `json:"term_end"` // end of the current term, for the cancellation deadline
 	NoticeMonths  int  `json:"notice_months"`
@@ -170,6 +181,12 @@ type Plan struct {
 	PaidBy   string     `json:"paid_by"` // shared spaces only
 }
 
+// Statement is what an account was worth on one day.
+type Statement struct {
+	Date         Date  `json:"date"`
+	BalanceCents int64 `json:"balance_cents"`
+}
+
 type Account struct {
 	ID           string `json:"id"`
 	Type         string `json:"type"` // checking, savings, depot, pension, property, loan, other
@@ -179,7 +196,9 @@ type Account struct {
 	BalanceCents int64  `json:"balance_cents"` // negative for loans
 	BalanceDate  Date   `json:"balance_date"`
 	Liquid       bool   `json:"liquid"` // starting point of the balance forecast
-	Notes        string `json:"notes"`
+	// One statement per day, oldest first; the last one is also the balance above.
+	History []Statement `json:"history"`
+	Notes   string      `json:"notes"`
 }
 
 // Invalid is a validation error; Field names the JSON field for the UI.
@@ -318,6 +337,9 @@ func (c *Contract) Validate() error {
 	case c.RenewalMonths < 0 || c.RenewalMonths > 60:
 		return bad("renewal_months", "out of range")
 	}
+	if err := c.validateExceptions(); err != nil {
+		return err
+	}
 	if c.Portal != "" && !webAddress(c.Portal) {
 		return bad("portal", "must be an http(s) address")
 	}
@@ -334,6 +356,34 @@ func (c *Contract) Validate() error {
 		}
 		if !webAddress(l.URL) {
 			return bad("links", "must be an http(s) address")
+		}
+	}
+	return nil
+}
+
+func (c *Contract) validateExceptions() error {
+	if c.Exceptions == nil {
+		c.Exceptions = []Exception{}
+	}
+	if len(c.Exceptions) > 240 {
+		return bad("exceptions", "too many")
+	}
+	for i := range c.Exceptions {
+		e := &c.Exceptions[i]
+		if _, err := time.Parse("2006-01", e.Month); err != nil {
+			return bad("exceptions", "month must be YYYY-MM")
+		}
+		if e.AmountCents < 0 || e.AmountCents > maxCents {
+			return bad("exceptions", "amount out of range")
+		}
+		if err := text("exceptions", &e.Note, 200, false); err != nil {
+			return err
+		}
+	}
+	slices.SortFunc(c.Exceptions, func(a, b Exception) int { return strings.Compare(a.Month, b.Month) })
+	for i := 1; i < len(c.Exceptions); i++ {
+		if c.Exceptions[i].Month == c.Exceptions[i-1].Month {
+			return bad("exceptions", "month twice")
 		}
 	}
 	return nil
@@ -399,6 +449,31 @@ func (a *Account) Validate() error {
 	if a.BalanceDate.IsZero() {
 		return bad("balance_date", "required")
 	}
+	return a.sortHistory()
+}
+
+// sortHistory enters the balance as a statement and makes the latest statement
+// the balance. Accounts from before there was a history start one this way.
+func (a *Account) sortHistory() error {
+	byDay := map[string]Statement{}
+	for _, s := range append(a.History, Statement{a.BalanceDate, a.BalanceCents}) {
+		if s.Date.IsZero() {
+			return bad("balance_date", "required")
+		}
+		if s.BalanceCents < -maxCents || s.BalanceCents > maxCents {
+			return bad("balance_cents", "out of range")
+		}
+		byDay[s.Date.String()] = s
+	}
+	if len(byDay) > 600 {
+		return bad("history", "too many")
+	}
+	a.History = make([]Statement, 0, len(byDay))
+	for _, k := range slices.Sorted(maps.Keys(byDay)) {
+		a.History = append(a.History, byDay[k])
+	}
+	last := a.History[len(a.History)-1]
+	a.BalanceDate, a.BalanceCents = last.Date, last.BalanceCents
 	return nil
 }
 

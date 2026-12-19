@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addMonths, linkTitle, moneyInput, nextDue, parseMoney, perYear } from "./format";
+import { dueDates, addMonths, linkTitle, moneyInput, nextDue, parseMoney, perYear } from "./format";
 
 test("amounts as people type them", () => {
   for (const [s, want] of [["1.234,56", 123456], ["1,234.56", 123456], ["49,9", 4990], ["49.90", 4990], ["0,29", 29], ["1200", 120000], ["1.200", 120000],
@@ -23,4 +23,10 @@ test("names of linked documents", () => {
   expect(name("https://example.com/dms/documents/7")).toBe("Paperless-Dokument 7");
   expect(name("https://paperless.example.com/view/4")).toBe("paperless.example.com");
   expect(name("https://x.example/documents/1/", "Police")).toBe("Police");
+});
+
+test("due dates within a range", () => {
+  expect(dueDates({ first_due: "2026-01-31", end_date: "2026-04-30", interval: 1 }, "2026-02-01", "2026-12-31")).toEqual(["2026-02-28", "2026-03-31", "2026-04-30"]);
+  expect(dueDates({ first_due: "2026-05-01", end_date: null, interval: 0 }, "2026-01-01", "2026-12-31")).toEqual(["2026-05-01"]);
+  expect(dueDates({ first_due: null, end_date: null, interval: 1 }, "2026-01-01", "2026-12-31")).toEqual([]);
 });

@@ -94,6 +94,22 @@ export const de = {
   "rt.plan": "Auf 20 Jahre verteilt wären das rund {amount} im Monat, ohne weitere Rendite.", "rt.growthHint": "Gerechnet mit deiner Annahme zur Rendite, vor Steuern und Inflation. Keine Zusage.",
   "rt.noReturn": "Ohne Rendite gerechnet. Trag eine erwartete Rendite ein, um die Entwicklung zu sehen.",
 
+  "nav.review": "Beratung", "rv.title": "Vermögen & Absicherung", "rv.asOf": "Stand {date}", "rv.full": "Vollbild", "rv.exit": "Vollbild beenden", "rv.show": "Angezeigte Bereiche", "rv.wealth": "Vermögen",
+  "rv.saving": "Sparen & Altersvorsorge", "rv.cover": "Absicherung", "rv.budget": "Monatsbudget", "rv.savingRate": "Sparraten", "rv.perMonth": "im Monat · {n} Verträge",
+  "rv.withoutPlans": "dazu {amount} in Altersvorsorge-Verträgen", "rv.debts": "Schulden", "rv.noAccounts": "Trag unter Konten & Anlagen deine Konten und Depots ein, dann erscheinen sie hier.", "rv.today": "heute",
+  "rv.later": "ab {year} rund", "rv.laterHint": "Künftige Werte: gerechnet mit deiner Annahme zur Rendite, vor Steuern und Inflation. Keine Zusage.", "rv.missing": "Nicht eingetragen: {list}",
+  "rv.joint": "Verträge aus einem Haushalt stehen hier mit dem vollen Betrag, nicht nur mit deinem Anteil.", "rv.budgetHint": "Durchschnitt der nächsten 12 Monate. Aus Haushalten zählt nur dein Anteil.",
+  "rv.contract": "Zum Vertrag", "rv.area.liability": "Haftung", "rv.area.income": "Einkommen & Familie", "rv.area.health": "Gesundheit & Reise", "rv.area.home": "Wohnen", "rv.area.mobility": "Auto",
+  "rv.area.more": "Recht & Weiteres",
+
+  "st.new": "Neuer Stand", "st.all": "Alle Stände aktualisieren", "st.allHint": "Trag ein, was sich geändert hat. Leere Felder bleiben, wie sie sind.", "st.last": "zuletzt {amount} am {date}", "st.history": "Bisherige Stände",
+  "st.old": "nicht aktuell", "st.estimate": "heute geschätzt {amount}", "st.worth": "Vermögensentwicklung",
+  "st.worthHint": "Ein Konto zählt ab seinem ersten Stand. Ältere Stände kannst du mit dem passenden Datum nachtragen. Geschätzt wird nur das Konto, über das deine Zahlungen laufen: letzter Stand plus geplante Buchungen, ohne spontane Ausgaben.",
+
+  "add.once": "Einmalzahlung", "ex.title": "Ausnahme", "ex.hint": "Üblich sind {amount}. Eine Ausnahme gilt nur für die gewählten Monate, danach geht es normal weiter.", "ex.add": "Weitere Ausnahme", "ex.from": "Ab Zahlung im",
+  "ex.to": "Bis einschließlich", "ex.what": "Was ändert sich?", "ex.skip": "Zahlung fällt aus", "ex.other": "Anderer Betrag", "ex.amount": "Betrag in diesen Monaten", "ex.note": "Grund",
+  "ex.noteExample": "z. B. unbezahlter Urlaub", "ex.skipped": "fällt aus", "ex.instead": "statt {amount}", "ex.due": "Fällig am", "ex.done": "erledigt",
+
   "ln.title": "Verknüpfte Dokumente", "ln.hint": "Verweis auf Unterlagen in deinem Dokumentenarchiv, zum Beispiel Paperless-ngx: Dokument dort öffnen und die Adresse aus dem Browser hier einfügen. Auch eine gefilterte Liste geht.", "ln.url": "Adresse", "ln.name": "Titel (optional)", "ln.add": "Dokument verknüpfen", "ln.paperless": "Paperless-Dokument {id}",
 
   "ins.title": "Deine Versicherungen", "ins.empty": "Noch keine Versicherung eingetragen. Nimm dir einen Ordner vor und fang mit der Haftpflicht an.", "ins.search": "Suchen …", "ins.notFound": "Diesen Vertrag gibt es nicht.",

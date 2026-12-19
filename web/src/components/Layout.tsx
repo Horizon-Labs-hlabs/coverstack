@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { CalendarRange, Contact, Languages, LayoutDashboard, HousePlus, Landmark, LogOut, Menu, Moon, Palmtree, ReceiptText, Share2, ShieldCheck, Sun, SunMoon, UserRound, Users } from "lucide-react";
+import { CalendarRange, Contact, Languages, LayoutDashboard, HousePlus, Landmark, LogOut, Menu, Moon, Palmtree, Presentation, ReceiptText, Share2, ShieldCheck, Sun, SunMoon, UserRound, Users } from "lucide-react";
 import { post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { applyTheme, cx, getTheme, type Theme } from "../lib/format";
@@ -71,6 +71,7 @@ export function Layout() {
           <Group label={t("nav.overview")}>
             <Item to="/" icon={<LayoutDashboard size={17} />}>{t("nav.dashboard")}</Item>
             <Item to="/forecast" icon={<CalendarRange size={17} />}>{t("nav.forecast")}</Item>
+            <Item to="/review" icon={<Presentation size={17} />}>{t("nav.review")}</Item>
           </Group>
           <Group label={t("nav.protect")}>
             <Item to="/insurance" icon={<ShieldCheck size={17} />}>{t("nav.insurance")}</Item>

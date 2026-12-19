@@ -121,6 +121,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) error {
 		"shared":    len(f.Shared),
 		"assets":    assets,
 		"debts":     debts,
+		"estimate":  planner.EstimateToday(l, f.Accounts, today),
 	})
 	return nil
 }

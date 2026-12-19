@@ -2,6 +2,8 @@ package planner
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -88,6 +90,105 @@ func TestForecast(t *testing.T) {
 	}
 	if m := Forecast(&Ledger{Contracts: contracts}, nil, d("2026-12-01"), 1); m[0].Balance != nil {
 		t.Fatal("no liquid account: no balance")
+	}
+}
+
+func TestExceptions(t *testing.T) {
+	salary := Contract{Kind: Income, Category: "salary", Name: "Gehalt", AmountCents: 300000, Interval: 1, FirstDue: d("2026-01-28"),
+		Exceptions: []Exception{{"2027-03", 120000, "unbezahlter Urlaub"}, {"2027-02", 0, ""}}}
+	bonus := Contract{Kind: Income, Category: "bonus", Name: "Bonus", AmountCents: 500000, Interval: 12, FirstDue: d("2026-03-31"),
+		Exceptions: []Exception{{"2027-03", 0, ""}}}
+	for _, c := range []*Contract{&salary, &bonus} {
+		if err := c.Validate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if salary.Exceptions[0].Month != "2027-02" {
+		t.Error("exceptions must be sorted")
+	}
+	l := &Ledger{Contracts: []Contract{salary, bonus}}
+	m := Forecast(l, nil, d("2027-01-01"), 4)
+	for i, want := range []int64{300000, 0, 120000, 300000} {
+		if m[i].Income != want {
+			t.Errorf("%s: %d, want %d", m[i].Month, m[i].Income, want)
+		}
+	}
+	if b := m[2].Bookings[0]; b.Note != "unbezahlter Urlaub" || b.UsualCents == nil || *b.UsualCents != 300000 {
+		t.Errorf("booking %+v", b)
+	}
+	if b := m[2].Bookings[1]; b.AmountCents != 0 || *b.UsualCents != 500000 {
+		t.Errorf("the skipped bonus must stay visible: %+v", b)
+	}
+	if m[0].Bookings[0].UsualCents != nil {
+		t.Error("an ordinary month is no exception")
+	}
+	if next := Forecast(l, nil, d("2028-03-01"), 1); next[0].Income != 800000 {
+		t.Errorf("a year later everything is paid again: %d", next[0].Income)
+	}
+	for name, e := range map[string][]Exception{
+		"month": {{"2027-13", 0, ""}}, "negative": {{"2027-01", -1, ""}}, "twice": {{"2027-01", 1, ""}, {"2027-01", 2, ""}},
+	} {
+		c := salary
+		c.Exceptions = e
+		if c.Validate() == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}
+
+func TestStatements(t *testing.T) {
+	a := Account{Type: "depot", Name: "Depot", BalanceCents: 500, BalanceDate: d("2026-12-01")}
+	check := func(want string, cents int64) {
+		t.Helper()
+		if err := a.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		for _, s := range a.History {
+			got += fmt.Sprintf("%s=%d ", s.Date, s.BalanceCents)
+		}
+		if got != want || a.BalanceCents != cents {
+			t.Fatalf("got %q and %d", got, a.BalanceCents)
+		}
+	}
+	check("2026-12-01=500 ", 500) // an account without a history starts one
+	a.BalanceDate, a.BalanceCents = d("2026-12-19"), 700
+	check("2026-12-01=500 2026-12-19=700 ", 700)
+	a.BalanceCents = 710 // the same day again: corrected
+	check("2026-12-01=500 2026-12-19=710 ", 710)
+	a.History = append(a.History, Statement{d("2026-11-01"), 300}) // entered later
+	check("2026-11-01=300 2026-12-01=500 2026-12-19=710 ", 710)
+	for field, s := range map[string]Statement{"balance_date": {}, "balance_cents": {d("2026-01-01"), maxCents + 1}} {
+		b := a
+		b.History = []Statement{s}
+		var inv *Invalid
+		if err := b.Validate(); !errors.As(err, &inv) || inv.Field != field {
+			t.Errorf("%s: %v", field, err)
+		}
+	}
+}
+
+func TestEstimateToday(t *testing.T) {
+	l := &Ledger{Contracts: []Contract{
+		{Kind: Income, AmountCents: 300000, Interval: 1, FirstDue: d("2026-01-28")},
+		{Kind: Expense, AmountCents: 100000, Interval: 1, FirstDue: d("2026-01-01")},
+	}}
+	giro := Account{ID: "g", Type: "checking", Liquid: true, BalanceCents: 50000, BalanceDate: d("2026-11-15")}
+	cash := Account{ID: "s", Type: "savings", Liquid: true, BalanceCents: 1000, BalanceDate: d("2026-12-18")}
+	if e := EstimateToday(l, []Account{cash, giro}, d("2026-12-19")); e == nil || e.AccountID != "g" || e.BalanceCents != 250000 {
+		t.Fatalf("estimate %+v", e)
+	}
+	// The newer statement of the savings must not swallow the payments of the checking account.
+	if m := Forecast(l, []Account{cash, giro}, d("2026-12-19"), 1); *m[0].Balance != 551000 {
+		t.Fatalf("forecast %d", *m[0].Balance)
+	}
+	second := giro
+	fresh, old := giro, giro
+	fresh.BalanceDate, old.BalanceDate = d("2026-12-19"), d("2026-10-18")
+	for name, list := range map[string][]Account{"two checking accounts": {giro, second}, "known today": {fresh}, "too old": {old}, "none": nil} {
+		if e := EstimateToday(l, list, d("2026-12-19")); e != nil {
+			t.Errorf("%s: %+v", name, e)
+		}
 	}
 }
 

@@ -93,6 +93,21 @@ export const en: Record<keyof typeof de, string> = {
   "rt.plan": "Spread over 20 years that would be about {amount} per month, without further returns.", "rt.growthHint": "Based on the return you expect, before taxes and inflation. Not a promise.",
   "rt.noReturn": "Calculated without any return. Enter an expected return to see how it may grow.",
 
+  "nav.review": "For your adviser", "rv.title": "Assets & cover", "rv.asOf": "As of {date}", "rv.full": "Full screen", "rv.exit": "Leave full screen", "rv.show": "Sections shown", "rv.wealth": "Assets",
+  "rv.saving": "Saving & retirement", "rv.cover": "Cover", "rv.budget": "Monthly budget", "rv.savingRate": "Savings", "rv.perMonth": "per month · {n} contracts", "rv.withoutPlans": "plus {amount} in pension plans",
+  "rv.debts": "Debts", "rv.noAccounts": "Enter your accounts and portfolios under Accounts & investments to see them here.", "rv.today": "today", "rv.later": "from {year} about",
+  "rv.laterHint": "Future values: based on the return you expect, before taxes and inflation. Not a promise.", "rv.missing": "Not entered: {list}",
+  "rv.joint": "Contracts of a household are shown with the full amount, not only your part.", "rv.budgetHint": "Average of the next 12 months. Only your part of a household counts.", "rv.contract": "Open contract",
+  "rv.area.liability": "Liability", "rv.area.income": "Income & family", "rv.area.health": "Health & travel", "rv.area.home": "Home", "rv.area.mobility": "Car", "rv.area.more": "Legal & more",
+
+  "st.new": "New balance", "st.all": "Update all balances", "st.allHint": "Enter what has changed. Empty fields stay as they are.", "st.last": "last {amount} on {date}", "st.history": "Earlier balances", "st.old": "out of date",
+  "st.estimate": "estimated today {amount}", "st.worth": "Net worth over time",
+  "st.worthHint": "An account counts from its first balance. You can add earlier balances with their date. Only the account your payments go through is estimated: last balance plus planned bookings, without spontaneous spending.",
+
+  "add.once": "Single payment", "ex.title": "Exception", "ex.hint": "Usually {amount}. An exception only applies to the months you pick, after that everything goes on as before.", "ex.add": "Another exception",
+  "ex.from": "From payment in", "ex.to": "Up to and including", "ex.what": "What changes?", "ex.skip": "Not paid", "ex.other": "Another amount", "ex.amount": "Amount in these months", "ex.note": "Reason",
+  "ex.noteExample": "e.g. unpaid leave", "ex.skipped": "not paid", "ex.instead": "instead of {amount}", "ex.due": "Due on", "ex.done": "done",
+
   "ln.title": "Linked documents", "ln.hint": "Links to papers in your document archive, for example Paperless-ngx: open the document there and paste the address from the browser here. A filtered list works, too.", "ln.url": "Address", "ln.name": "Title (optional)", "ln.add": "Link a document", "ln.paperless": "Paperless document {id}",
 
   "ins.title": "Your insurance", "ins.empty": "No insurance entered yet. Grab a folder and start with your liability insurance.", "ins.search": "Search …", "ins.notFound": "This contract does not exist.",

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Month } from "../lib/api";
-import { cx, money, monthName } from "../lib/format";
+import { cx, day, money, monthName } from "../lib/format";
 import { t } from "../lib/i18n";
 
 export const SERIES = ["expense", "insurance", "saving", "plan"] as const;
@@ -127,6 +127,38 @@ export function BalanceChart({ months, height = 200 }: { months: Month[]; height
         </svg>
       )}
       {hover !== null && <Tip x={x(hover)} w={w}><div className="font-semibold">{monthName(data[hover].month)}</div><Row label={t("fc.balance")} value={data[hover].v} /></Tip>}
+    </div>
+  );
+}
+
+/** An amount on single days, with their real distance in time. */
+export function HistoryChart({ points, label, height = 200 }: { points: { date: string; v: number }[]; label: string; height?: number }) {
+  const [ref, w] = useWidth();
+  const [hover, setHover] = useState<number | null>(null);
+  if (points.length < 2) return null;
+  const L = 74, R = 14, B = 24, T = 14, last = points.length - 1;
+  const ys = ticks(Math.min(0, ...points.map((p) => p.v)), Math.max(0, ...points.map((p) => p.v)));
+  const lo = ys[0], hi = ys[ys.length - 1];
+  const y = (v: number) => T + (height - T - B) * (1 - (v - lo) / (hi - lo));
+  const at = (d: string) => Date.parse(d), from = at(points[0].date), span = at(points[last].date) - from;
+  const xs = points.map((p) => L + ((w - L - R) * (at(p.date) - from)) / span);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${xs[i]} ${y(p.v)}`).join("");
+  const dot = Math.min(hover ?? last, last);
+  return (
+    <div ref={ref} className="relative" style={{ height }} onPointerLeave={() => setHover(null)}
+      onPointerMove={(e) => { const px = e.clientX - e.currentTarget.getBoundingClientRect().left; setHover(xs.reduce((best, x, i) => (Math.abs(x - px) < Math.abs(xs[best] - px) ? i : best), 0)); }}>
+      {w > 0 && (
+        <svg width={w} height={height} role="img" aria-label={`${label}: ${points.map((p) => `${day(p.date)} ${money(p.v, true)}`).join(", ")}`} className="block">
+          {ys.map((v) => <g key={v}><line x1={L} x2={w} y1={y(v)} y2={y(v)} stroke={v === 0 ? "var(--fg-soft)" : "var(--line)"} /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--fg-soft)" className="num">{money(v, true)}</text></g>)}
+          <path d={`${path}L${xs[last]} ${y(0)}L${xs[0]} ${y(0)}Z`} fill="var(--c-insurance)" fillOpacity=".1" />
+          <path d={path} fill="none" stroke="var(--c-insurance)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          {hover !== null && <line x1={xs[dot]} x2={xs[dot]} y1={T} y2={height - B} stroke="var(--fg-soft)" />}
+          <circle cx={xs[dot]} cy={y(points[dot].v)} r="5" fill="var(--c-insurance)" stroke="var(--surface)" strokeWidth="2" />
+          <text x={L} y={height - 6} fontSize="11" fill="var(--fg-soft)">{day(points[0].date)}</text>
+          <text x={w - R} y={height - 6} textAnchor="end" fontSize="11" fill="var(--fg-soft)">{day(points[last].date)}</text>
+        </svg>
+      )}
+      {hover !== null && <Tip x={xs[dot]} w={w}><div className="font-semibold">{day(points[dot].date)}</div><Row label={label} value={points[dot].v} /></Tip>}
     </div>
   );
 }

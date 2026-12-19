@@ -54,7 +54,7 @@ export function InsurancePage() {
   );
 }
 
-function cancelBy(c: Contract, now: string): string | null {
+export function cancelBy(c: Contract, now: string): string | null {
   if (!c.term_end || c.end_date) return null;
   for (let k = 0; k < 1000; k++) {
     const d = addMonths(addMonths(c.term_end, k * c.renewal_months), -c.notice_months);
@@ -121,7 +121,7 @@ export function InsuranceDetailPage() {
 }
 
 /** One insurance: the contract itself or a part of it. */
-function Policy({ c, title, share }: { c: Contract; title: string; share: number }) {
+export function Policy({ c, title, share }: { c: Contract; title: string; share: number }) {
   return (
     <>
       <Card title={title} pad={false}>
