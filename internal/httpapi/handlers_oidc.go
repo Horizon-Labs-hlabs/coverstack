@@ -152,6 +152,12 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) error {
 	}
 	signIn, create, admin := auth.Access(s.cfg.OIDC, id.Groups)
 	if !signIn {
+		// How many, not which: group names are personal data.
+		if len(id.Groups) == 0 {
+			slog.Warn("oidc sign-in denied: the provider sent no groups", "claim", s.cfg.OIDC.GroupsClaim)
+		} else {
+			slog.Warn("oidc sign-in denied: none of the groups is allowed", "claim", s.cfg.OIDC.GroupsClaim, "received", len(id.Groups))
+		}
 		// Removed from the group: sessions opened through the provider end now.
 		if _, err := s.db.Exec(ctx, `DELETE FROM sessions s USING users u WHERE u.id=s.user_id AND s.oidc AND u.oidc_issuer=$1 AND u.oidc_subject=$2`, s.cfg.OIDC.Issuer, id.Subject); err != nil {
 			return err

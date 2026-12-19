@@ -28,10 +28,24 @@ with your provider and then open the vault with your own password. The provider 
 
 `CS_BASE_URL` must be set to the public address.
 
+### Keycloak
+
+Keycloak sends no groups by default. Under *Clients → coverstack → Client scopes → coverstack-dedicated* add a mapper of the
+type **Group Membership** with the token claim name `groups` and *Add to ID token* switched on. It has to be a group, not a role.
+`coverstack-users` and the full path `/coverstack-users` both work; a subgroup needs its full path.
+
+### "Your account with the provider has no access here"
+
+The log says why (`docker compose logs app`, or `kubectl -n coverstack logs deploy/coverstack`):
+
+- `the provider sent no groups`: the mapper is missing, or the claim has another name than `CS_OIDC_GROUPS_CLAIM`.
+- `none of the groups is allowed`: compare the group name with `CS_OIDC_ALLOWED_GROUPS`, letter by letter.
+
 ## Accounts
 
 - **New people** who are allowed in choose a user name and a vault password at their first sign-in and get a recovery key.
-- **Existing accounts** are linked under *Profile & security*. Coverstack never links by user name or e-mail address, because
+- **Existing accounts** are linked under *Profile & security*. Do this before the first sign-in through the provider, otherwise
+  that sign-in creates a second, empty account. Coverstack never links by user name or e-mail address, because
   that would let whoever controls those fields take over an account.
 - A linked account without an authenticator app can only sign in through the provider.
 - **Provider gone?** `docker compose exec app /coverstack unlink-oidc <user>` removes the link on the server. The password is still required.

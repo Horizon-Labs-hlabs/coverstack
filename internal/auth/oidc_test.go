@@ -19,6 +19,11 @@ func TestAccess(t *testing.T) {
 		{"member", groups, []string{"family"}, true, true, false},
 		{"admin", groups, []string{"it"}, true, true, true},
 		{"stranger", groups, []string{"guests"}, false, false, false},
+		{"group as a path", groups, []string{"/family"}, true, true, false},
+		{"path in the settings", config.OIDC{AllowedGroups: []string{"/family"}}, []string{"family"}, true, true, false},
+		{"a subgroup is another group", groups, []string{"/guests/family", "/family/guests"}, false, false, false},
+		{"no groups at all", groups, nil, false, false, false},
+		{"a path to * is not a wildcard", groups, []string{"/*"}, false, false, false},
 		{"a group called * is not a wildcard for its members", groups, []string{"*"}, false, false, false},
 	} {
 		s, cr, a := Access(c.cfg, c.groups)

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -138,10 +139,15 @@ func (o *OIDC) Finish(ctx context.Context, now time.Time, st OIDCState, state, c
 }
 
 // Access decides from the groups who may sign in at all, who may create an
-// account without an invitation, and who is an admin.
+// account without an invitation, and who is an admin. Keycloak can send groups
+// as a path ("/family"), so a leading slash makes no difference.
 func Access(c config.OIDC, groups []string) (signIn, create, admin bool) {
 	in := func(wanted []string) bool {
-		return slices.ContainsFunc(wanted, func(g string) bool { return slices.Contains(groups, g) })
+		return slices.ContainsFunc(wanted, func(w string) bool {
+			return slices.ContainsFunc(groups, func(g string) bool {
+				return strings.TrimPrefix(g, "/") == strings.TrimPrefix(w, "/")
+			})
+		})
 	}
 	admin = in(c.AdminGroups)
 	everyone := slices.Contains(c.AllowedGroups, "*")

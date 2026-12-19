@@ -6,7 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
+### Added
+- The log says why a sign-in through the identity provider was denied: no groups received, or none of them allowed.
+
 ### Changed
+- Groups from the identity provider also match when they come as a path, as Keycloak does (`/family`).
 - **Fleet:** your own settings now come from the Secret `coverstack-values` in the cluster instead of `fleet.yaml`. The Secret
   is required before a rollout, see [docs/kubernetes.md](docs/kubernetes.md).
 
