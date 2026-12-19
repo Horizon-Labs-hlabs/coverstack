@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Fleet:** your own settings now come from the Secret `coverstack-values` in the cluster instead of `fleet.yaml`. The Secret
+  is required before a rollout, see [docs/kubernetes.md](docs/kubernetes.md).
+
 ## [0.1.1] - 2026-12-18
 
 ### Changed

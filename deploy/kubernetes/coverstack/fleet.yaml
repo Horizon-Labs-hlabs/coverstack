@@ -16,18 +16,11 @@ helm:
       tag: latest
       # Written by the release workflow after every release.
       digest: "sha256:f24fc3bac369343ecd80642e7221e1004e9f9219f31234b5f55c69b35aa727da"
-    config:
-      baseURL: ""
-      trustedProxies: ""
-    # Only for a private image (see docs/kubernetes.md):
-    # imagePullSecrets: [{ name: ghcr }]
-
-# Per-cluster overrides, selected via cluster labels in Rancher, e.g.:
-# targetCustomizations:
-#   - name: prod
-#     clusterSelector:
-#       matchLabels: { env: prod }
-#     helm:
-#       values:
-#         config: { baseURL: https://coverstack.example.com }
-#         postgres: { instances: 3, storage: { size: 50Gi } }
+  # Your own settings live in a Secret in your cluster, not in this public file.
+  # It must exist before the first rollout and wins over the values above.
+  # See docs/kubernetes.md.
+  valuesFrom:
+    - secretKeyRef:
+        name: coverstack-values
+        namespace: coverstack
+        key: values.yaml
