@@ -21,7 +21,7 @@ export function subsidy(d: Details, own: number, year: number): Subsidy | null {
     };
   }
   if (d.pension_type !== "riester" || !d.income) return null;
-  const older = Math.min(kids, Number(d.children_before_2008 ?? 0));
+  const older = Math.min(kids, Number(d.older_children ?? 0));
   const basic = 175_00, children = older * 185_00 + (kids - older) * 300_00;
   // 4 % of last year's income including the allowances, at least 60 €. Paying less cuts them in proportion.
   const full = Math.max(60_00, Math.round(Math.min(Number(d.income) * 0.04, 2100_00)) - basic - children);

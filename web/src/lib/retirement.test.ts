@@ -18,7 +18,7 @@ test("pension savings account: the allowance grows with the payments", () => {
 });
 
 test("Riester: full allowance from 4 % of the income, less in proportion", () => {
-  const d = { pension_type: "riester", income: 4000000, children: 2, children_before_2008: 1 };
+  const d = { pension_type: "riester", income: 4000000, children: 2, older_children: 1 };
   expect(subsidy(d, 94000, 2027)).toEqual({ basic: 17500, children: 48500, full: 94000 });
   expect(sum(d, 470)).toEqual([87.5, 242.5]);
   expect(subsidy({ ...d, income: 10000000, children: 0 }, 0, 2027)!.full).toBe(192500);

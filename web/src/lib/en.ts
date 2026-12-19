@@ -79,7 +79,7 @@ export const en: Record<keyof typeof de, string> = {
   "ppl.instead": "currently {name}", "ppl.none": "Select at least one contract.", "ppl.hotlines": "Claims hotlines", "ppl.noContracts": "Enter a contract first.",
 
   "d.pension_type": "Type", "d.start_year": "Payout from (year)", "d.balance": "Current value", "d.return": "Expected return per year", "d.income": "Gross income last year", "d.children": "Children with child benefit",
-  "d.children_until": "Child benefit until (year)", "d.children_before_2008": "Of these born before 2008", "d.new_rules": "Subsidised under the new rules from 2027", "d.tax_rate": "Your marginal tax rate", "d.pension_guaranteed": "Guaranteed monthly pension",
+  "d.children_until": "Child benefit until (year)", "d.older_children": "Of these born before 2008", "d.new_rules": "Subsidised under the new rules from 2027", "d.tax_rate": "Your marginal tax rate", "d.pension_guaranteed": "Guaranteed monthly pension",
   "d.pension_expected": "Expected monthly pension", "o.pension_type.depot": "Pension savings account (Altersvorsorgedepot)", "o.pension_type.riester": "Riester pension", "o.pension_type.ruerup": "Rürup pension (Basisrente)",
   "o.pension_type.company": "Company pension", "o.pension_type.private": "Private pension", "dh.balance": "See the latest statement of your provider.", "dh.return": "After costs. Your own assumption, not a promise.",
   "dh.income": "Income subject to pension insurance. Your minimum payment follows from it.", "dh.children": "Only children you receive the child allowance for.", "dh.children_until": "After that the child allowance is left out of the growth. Empty means until retirement.", "dh.tax_rate": "Your tax software shows it, for example.",

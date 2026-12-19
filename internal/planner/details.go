@@ -44,7 +44,7 @@ var Details = map[string]map[string]detail{
 	"pet":      {"sum": cents, "year_limit": cents, "share": percent},
 	"other":    {"sum": cents},
 	Retirement: {"pension_type": choice("riester", "ruerup", "depot", "company", "private"), "start_year": year, "balance": cents, "return": percent, "premium_growth": percent,
-		"income": cents, "children": count, "children_before_2008": count, "children_until": year, "new_rules": yes, "tax_rate": percent, "employer_share": cents,
+		"income": cents, "children": count, "older_children": count, "children_until": year, "new_rules": yes, "tax_rate": percent, "employer_share": cents,
 		"payout_guaranteed": cents, "pension_guaranteed": cents, "pension_expected": cents},
 }
 

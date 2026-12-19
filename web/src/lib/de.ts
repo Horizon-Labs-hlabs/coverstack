@@ -79,7 +79,7 @@ export const de = {
   "ppl.instead": "bisher {name}", "ppl.none": "Wähl mindestens einen Vertrag aus.", "ppl.hotlines": "Schaden-Hotlines", "ppl.noContracts": "Trag zuerst einen Vertrag ein.",
 
   "d.pension_type": "Art", "d.start_year": "Auszahlung ab (Jahr)", "d.balance": "Aktueller Wert", "d.return": "Erwartete Rendite pro Jahr", "d.income": "Bruttoeinkommen im Vorjahr", "d.children": "Kinder mit Kindergeld",
-  "d.children_until": "Kindergeld bis (Jahr)", "d.children_before_2008": "Davon vor 2008 geboren", "d.new_rules": "Gefördert nach den neuen Regeln ab 2027", "d.tax_rate": "Dein Grenzsteuersatz", "d.pension_guaranteed": "Monatliche Rente garantiert",
+  "d.children_until": "Kindergeld bis (Jahr)", "d.older_children": "Davon vor 2008 geboren", "d.new_rules": "Gefördert nach den neuen Regeln ab 2027", "d.tax_rate": "Dein Grenzsteuersatz", "d.pension_guaranteed": "Monatliche Rente garantiert",
   "d.pension_expected": "Monatliche Rente voraussichtlich", "o.pension_type.depot": "Altersvorsorgedepot", "o.pension_type.riester": "Riester-Rente", "o.pension_type.ruerup": "Rürup-Rente (Basisrente)",
   "o.pension_type.company": "Betriebsrente", "o.pension_type.private": "Private Rente", "dh.balance": "Steht in der letzten Mitteilung deines Anbieters.", "dh.return": "Nach Kosten. Deine eigene Annahme, keine Zusage.",
   "dh.income": "Rentenversicherungspflichtiges Einkommen. Daraus folgt dein Mindestbeitrag.", "dh.children": "Nur Kinder, für die du die Kinderzulage bekommst.", "dh.children_until": "Danach rechnet die Entwicklung ohne Kinderzulage. Leer heißt bis zur Rente.", "dh.tax_rate": "Steht zum Beispiel in deiner Steuersoftware.",

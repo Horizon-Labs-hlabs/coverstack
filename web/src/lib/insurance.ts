@@ -44,7 +44,7 @@ export const DETAILS: Record<string, readonly Detail[]> = {
     { key: "return", type: "percent" }, { key: "premium_growth", type: "percent" },
     { key: "income", type: "amount", when: ["pension_type", "riester"] }, { key: "children", type: "number", when: ["pension_type", "riester", "depot"] },
     { key: "children_until", type: "year", when: ["pension_type", "riester", "depot"] },
-    { key: "children_before_2008", type: "number", when: ["pension_type", "riester"] }, { key: "new_rules", type: "yes", when: ["pension_type", "riester"] },
+    { key: "older_children", type: "number", when: ["pension_type", "riester"] }, { key: "new_rules", type: "yes", when: ["pension_type", "riester"] },
     { key: "tax_rate", type: "percent", when: ["pension_type", "ruerup"] }, { key: "employer_share", type: "amount", when: ["pension_type", "company"] },
     { key: "payout_guaranteed", type: "amount", when: ["pension_type", "depot", "riester", "company", "private"] },
     { key: "pension_guaranteed", type: "amount", when: lifelong }, { key: "pension_expected", type: "amount", when: lifelong },
