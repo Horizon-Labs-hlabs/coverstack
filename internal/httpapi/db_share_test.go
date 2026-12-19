@@ -100,6 +100,7 @@ func TestDBReadOnlyShare(t *testing.T) {
 	// reading is all ben may do, and passing it on is not his decision
 	ben.do("PUT", "/api/contracts/"+police, contract("x"), 403)
 	ben.do("DELETE", "/api/contracts/"+police, nil, 403)
+	ben.do("POST", "/api/contacts", m{"contact": m{"name": "x"}, "set": []string{police}}, 403)
 	ben.do("POST", "/api/contracts/"+police+"/move", m{"space": ""}, 403)
 	ben.do("POST", "/api/spaces/"+insurance+"/contracts", contract("x"), 403)
 	ben.do("DELETE", "/api/documents/"+doc, nil, 403)

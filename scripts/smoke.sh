@@ -17,7 +17,7 @@ python3 ../scripts/demo.py "$URL" "$TOKEN" "$TMP/login.json"
 
 dc exec -T db pg_dump -U coverstack --inserts coverstack > "$TMP/dump.sql"
 grep -q "INSERT INTO public.records" "$TMP/dump.sql" || { echo "no records in the dump"; exit 1; }
-for word in Zuhause Wocheneinkauf Wasserhahn Musterwerk Beispiel Gehalt Privathaftpflicht Ostsee Versicherungsschein "+49 30 23125" DE89370400440532013000 %PDF; do
+for word in Zuhause Wocheneinkauf Wasserhahn Musterwerk Beispiel Gehalt Privathaftpflicht Ostsee Versicherungsschein paperless.example "+49 30 23125" DE89370400440532013000 %PDF; do
   # bytea columns are dumped as hex: look for both forms. No bare digits here:
   # a few of them turn up in random hex by chance.
   hex=$(printf %s "$word" | od -An -tx1 | tr -d ' \n')

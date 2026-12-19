@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-19
+
+### Added
+- **Values that fit each insurance:** sums insured, no-claims class and deductibles for the car, refunds for private health and
+  dental, progression for accident insurance and more. Typical benefits are one click away.
+- **Disability insurance:** enter the yearly increases of premium and pension and see what you pay and what you get in the end.
+- **Combined policies:** one contract for several insurances. Insurer, contact, payment and term are entered once, the cover of each
+  insurance separately. The premium can be split among them.
+- **One contact for many contracts:** pick a known contact in a contract, or assign one to several contracts under *Contacts*.
+- **Linked documents:** every contract can point to papers in a document archive such as Paperless-ngx. Coverstack stores only the
+  encrypted address and never connects to the archive itself.
+- The list of insurances shows the most important amount of each policy.
+
+### Changed
+- Contacts appear once with all their contracts instead of once per contract. Claims hotlines have their own section.
+- A plain number typed as the limit of a benefit becomes an amount: `50000` turns into `50.000 €`.
+
+### Fixed
+- The limit of an insurance benefit and the amount and due date of a plan were squeezed in the form and could not be read.
+- Signing out could take so long in a browser with a large cache that only reloading the page showed it.
+- The back button no longer brings back a page from before signing out.
+
 ## [0.1.2] - 2026-12-19
 
 ### Added

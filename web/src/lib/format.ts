@@ -59,14 +59,31 @@ export function nextDue(c: { first_due: string | null; end_date: string | null; 
   return c.end_date && d > c.end_date ? null : d;
 }
 
+/** 250 → "2,5 %": shares and growth rates are hundredths of a percent. */
+export const percent = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 2 }).format(v / 10_000);
+
+/** A bare number typed as a limit becomes an amount: "50000" → "50.000 €". Everything else stays as typed. */
+export function limitText(s: string): string {
+  const c = parseMoney(s);
+  return c === null || c < 0 ? s : money(c, c % 100 === 0);
+}
+
 /** Yearly amount of a regular payment; single payments count once. */
 export const perYear = (c: { amount_cents: number; interval: number }) => (c.interval === 0 ? c.amount_cents : Math.round((c.amount_cents * 12) / c.interval));
+
+export const isWeb = (url: string) => /^https?:\/\//i.test(url);
+/** What a linked document is called if it has no title. Knows the addresses of Paperless-ngx. */
+export function linkTitle(l: { title: string; url: string }): string {
+  if (l.title) return l.title;
+  const id = /\/documents\/(\d+)(?:\/|$)/.exec(l.url)?.[1];
+  return id ? t("ln.paperless", { id }) : l.url.replace(/^https?:\/\//i, "").split("/")[0];
+}
 
 export const fileSize = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(n / 1e6).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`);
 
 const FIELDS: Record<string, string> = {
-  name: "name", provider: "c.provider", number: "c.number", amount_cents: "amount", first_due: "c.firstDue", end_date: "c.end", "contact.email": "c.email", portal: "c.portal",
-  coverages: "c.coverages", items: "plan.items", iban: "IBAN", balance_cents: "acc.balance", balance_date: "acc.asOf", start: "plan.start", end: "plan.end", notice_months: "c.notice", renewal_months: "c.renewal", date: "date", title: "hh.what", paid_by: "hh.paidBy", weights: "hh.split",
+  name: "name", provider: "c.provider", number: "c.number", amount_cents: "amount", first_due: "c.firstDue", end_date: "c.end", "contact.email": "c.email", portal: "c.portal", links: "ln.title",
+  coverages: "c.coverages", details: "c.coverages", items: "plan.items", iban: "IBAN", balance_cents: "acc.balance", balance_date: "acc.asOf", start: "plan.start", end: "plan.end", notice_months: "c.notice", renewal_months: "c.renewal", date: "date", title: "hh.what", paid_by: "hh.paidBy", weights: "hh.split",
 };
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {

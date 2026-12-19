@@ -414,7 +414,8 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 		audit.Log(r.Context(), s.db, actor(r), "auth.logout", "")
 	}
 	s.setCookie(w, "", -1)
-	w.Header().Set("Clear-Site-Data", `"cache"`)
+	// No Clear-Site-Data: private answers are never cached, and browsers hold this
+	// answer back until they have searched the whole cache, which can take long.
 	writeJSON(w, 200, map[string]string{"status": "ok"})
 	return nil
 }

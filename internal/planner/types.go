@@ -71,8 +71,11 @@ const (
 	PlanKind  = "plan" // bookings that come from a Plan
 )
 
+// Combi is the category of a contract that bundles several insurances.
+const Combi = "combi"
+
 var Categories = map[string][]string{
-	Insurance: {"liability", "household", "building", "car", "disability", "life", "health", "dental", "legal", "accident", "travel", "pet", "other"},
+	Insurance: {Combi, "liability", "household", "building", "car", "disability", "life", "health", "dental", "legal", "accident", "travel", "pet", "other"},
 	Expense:   {"housing", "energy", "telecom", "mobility", "living", "streaming", "membership", "loan", "childcare", "tax", "other"},
 	Income:    {"salary", "bonus", "benefits", "pension", "rental", "other"},
 	Saving:    {"etf", "savings", "retirement", "building_society", "other"},
@@ -90,11 +93,30 @@ type Contact struct {
 	Email string `json:"email"`
 }
 
+// Link points to a document elsewhere, for example in Paperless-ngx. Coverstack
+// never opens it, only the browser does.
+type Link struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
+}
+
 // Coverage is one benefit of an insurance policy.
 type Coverage struct {
 	Title    string `json:"title"`
 	Limit    string `json:"limit"` // free text: "10 Mio. €", "unbegrenzt"
 	Included bool   `json:"included"`
+}
+
+// Part is one insurance inside a combined contract. Everything it does not have
+// (insurer, contact, payment, term) is that of the contract.
+type Part struct {
+	Category        string         `json:"category"`
+	Name            string         `json:"name"`
+	AmountCents     int64          `json:"amount_cents"` // share of the premium, 0: not known
+	DeductibleCents int64          `json:"deductible_cents"`
+	Insured         string         `json:"insured"`
+	Coverages       []Coverage     `json:"coverages"`
+	Details         map[string]any `json:"details"`
 }
 
 type Contract struct {
@@ -114,14 +136,17 @@ type Contract struct {
 	NoticeMonths  int  `json:"notice_months"`
 	RenewalMonths int  `json:"renewal_months"` // 0: ends without renewal
 
-	DeductibleCents int64      `json:"deductible_cents"`
-	Insured         string     `json:"insured"`
-	Coverages       []Coverage `json:"coverages"`
-	Contact         Contact    `json:"contact"`
-	ClaimsPhone     string     `json:"claims_phone"`
-	Portal          string     `json:"portal"`
-	Notes           string     `json:"notes"`
-	PaidBy          string     `json:"paid_by"` // shared spaces only: member whose account pays
+	DeductibleCents int64          `json:"deductible_cents"`
+	Insured         string         `json:"insured"`
+	Coverages       []Coverage     `json:"coverages"`
+	Details         map[string]any `json:"details"` // values of the category, see Details
+	Parts           []Part         `json:"parts"`   // combined contracts only
+	Contact         Contact        `json:"contact"`
+	ClaimsPhone     string         `json:"claims_phone"`
+	Portal          string         `json:"portal"`
+	Links           []Link         `json:"links"`
+	Notes           string         `json:"notes"`
+	PaidBy          string         `json:"paid_by"` // shared spaces only: member whose account pays
 }
 
 type PlanItem struct {
@@ -181,6 +206,76 @@ func oneOf(field, v string, allowed ...string) error {
 	return nil
 }
 
+func (c *Contact) Validate() error {
+	if err := first([]error{
+		text("contact.name", &c.Name, 120, false),
+		text("contact.role", &c.Role, 120, false),
+		text("contact.phone", &c.Phone, 40, false),
+		text("contact.email", &c.Email, 200, false),
+	}); err != nil {
+		return err
+	}
+	if c.Email != "" {
+		if a, err := mail.ParseAddress(c.Email); err != nil || a.Address != c.Email {
+			return bad("contact.email", "invalid address")
+		}
+	}
+	return nil
+}
+
+// validateBenefits checks what a contract and a part of one have in common.
+func validateBenefits(kind, category string, deductible *int64, insured *string, coverages *[]Coverage, details *map[string]any) error {
+	if *coverages == nil {
+		*coverages = []Coverage{}
+	}
+	if len(*coverages) > 100 {
+		return bad("coverages", "too many")
+	}
+	if *deductible < 0 || *deductible > maxCents {
+		return bad("deductible_cents", "out of range")
+	}
+	errs := []error{text("insured", insured, 300, false)}
+	for i := range *coverages {
+		x := &(*coverages)[i]
+		errs = append(errs, text("coverages", &x.Title, 200, true), text("coverages", &x.Limit, 120, false))
+	}
+	if err := first(errs); err != nil {
+		return err
+	}
+	return validateDetails(kind, category, details)
+}
+
+// validateParts also adds up the premium if it is known per part.
+func (c *Contract) validateParts() error {
+	if c.Parts == nil {
+		c.Parts = []Part{}
+	}
+	if combi := c.Category == Combi; combi != (len(c.Parts) > 0) || len(c.Parts) > 20 {
+		return bad("parts", "wrong number")
+	}
+	var sum int64
+	for i := range c.Parts {
+		p := &c.Parts[i]
+		if p.Category == Combi {
+			return bad("parts", "cannot be nested")
+		}
+		if err := first([]error{oneOf("category", p.Category, Categories[Insurance]...), text("parts", &p.Name, 120, false)}); err != nil {
+			return err
+		}
+		if p.AmountCents < 0 || p.AmountCents > maxCents {
+			return bad("amount_cents", "out of range")
+		}
+		sum += p.AmountCents
+		if err := validateBenefits(Insurance, p.Category, &p.DeductibleCents, &p.Insured, &p.Coverages, &p.Details); err != nil {
+			return err
+		}
+	}
+	if sum > 0 {
+		c.AmountCents = sum
+	}
+	return nil
+}
+
 func (c *Contract) Validate() error {
 	if _, ok := Categories[c.Kind]; !ok {
 		return bad("kind", "unknown value")
@@ -188,38 +283,29 @@ func (c *Contract) Validate() error {
 	if !slices.Contains(Intervals, c.Interval) {
 		return bad("interval", "unknown value")
 	}
-	if c.Coverages == nil {
-		c.Coverages = []Coverage{}
-	}
-	if len(c.Coverages) > 100 {
-		return bad("coverages", "too many")
-	}
 	errs := []error{
 		oneOf("category", c.Category, Categories[c.Kind]...),
 		text("name", &c.Name, 120, true),
 		text("provider", &c.Provider, 120, false),
 		text("number", &c.Number, 80, false),
-		text("insured", &c.Insured, 300, false),
-		text("contact.name", &c.Contact.Name, 120, false),
-		text("contact.role", &c.Contact.Role, 120, false),
-		text("contact.phone", &c.Contact.Phone, 40, false),
-		text("contact.email", &c.Contact.Email, 200, false),
+		c.Contact.Validate(),
 		text("claims_phone", &c.ClaimsPhone, 40, false),
 		text("portal", &c.Portal, 500, false),
 		text("notes", &c.Notes, 5000, false),
 		text("paid_by", &c.PaidBy, 36, false),
 	}
-	for i := range c.Coverages {
-		errs = append(errs, text("coverages", &c.Coverages[i].Title, 200, true), text("coverages", &c.Coverages[i].Limit, 120, false))
-	}
 	if err := first(errs); err != nil {
+		return err
+	}
+	if err := validateBenefits(c.Kind, c.Category, &c.DeductibleCents, &c.Insured, &c.Coverages, &c.Details); err != nil {
+		return err
+	}
+	if err := c.validateParts(); err != nil {
 		return err
 	}
 	switch {
 	case c.AmountCents < 0 || c.AmountCents > maxCents:
 		return bad("amount_cents", "out of range")
-	case c.DeductibleCents < 0 || c.DeductibleCents > maxCents:
-		return bad("deductible_cents", "out of range")
 	case c.FirstDue.IsZero():
 		return bad("first_due", "required")
 	case !c.EndDate.IsZero() && c.EndDate.Before(c.FirstDue):
@@ -229,17 +315,31 @@ func (c *Contract) Validate() error {
 	case c.RenewalMonths < 0 || c.RenewalMonths > 60:
 		return bad("renewal_months", "out of range")
 	}
-	if c.Contact.Email != "" {
-		if a, err := mail.ParseAddress(c.Contact.Email); err != nil || a.Address != c.Contact.Email {
-			return bad("contact.email", "invalid address")
-		}
+	if c.Portal != "" && !webAddress(c.Portal) {
+		return bad("portal", "must be an http(s) address")
 	}
-	if c.Portal != "" { // rendered as a link: only web addresses, never javascript:
-		if u, err := url.Parse(c.Portal); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-			return bad("portal", "must be an http(s) address")
+	if c.Links == nil {
+		c.Links = []Link{}
+	}
+	if len(c.Links) > 50 {
+		return bad("links", "too many")
+	}
+	for i := range c.Links {
+		l := &c.Links[i]
+		if err := first([]error{text("links", &l.Title, 120, false), text("links", &l.URL, 1000, true)}); err != nil {
+			return err
+		}
+		if !webAddress(l.URL) {
+			return bad("links", "must be an http(s) address")
 		}
 	}
 	return nil
+}
+
+// webAddress guards what is rendered as a link: never javascript: and the like.
+func webAddress(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
 }
 
 func (p *Plan) Validate() error {

@@ -2,11 +2,17 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
+
+	"github.com/jackc/pgx/v5"
 
 	"coverstack/internal/audit"
 	"coverstack/internal/planner"
+	"coverstack/internal/vault"
 )
 
 type finances struct {
@@ -116,6 +122,71 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) error {
 		"assets":    assets,
 		"debts":     debts,
 	})
+	return nil
+}
+
+// POST /api/contacts – enters one contact in several contracts and removes it
+// from others. Contacts are part of the contracts, so whoever may read a
+// contract also sees whom to call.
+func (s *Server) assignContact(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Contact planner.Contact `json:"contact"`
+		Set     []string        `json:"set"`
+		Clear   []string        `json:"clear"`
+	}
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	if err := in.Contact.Validate(); err != nil {
+		return err
+	}
+	to := map[string]planner.Contact{}
+	for _, id := range in.Clear {
+		to[id] = planner.Contact{}
+	}
+	for _, id := range in.Set {
+		to[id] = in.Contact
+	}
+	if len(to) == 0 || len(to) > maxRecords {
+		return errBad("invalid_value", "no or too many contracts")
+	}
+	ctx, p := r.Context(), principal(r)
+	if err := s.inTx(ctx, func(tx pgx.Tx) error {
+		for _, id := range slices.Sorted(maps.Keys(to)) { // always the same order: no deadlocks
+			sp, id2, err := s.recordSpace(ctx, tx, p, "contract", id, forWrite)
+			if err != nil {
+				return err
+			}
+			rec := sealedRecord{ID: id2, Kind: "contract"}
+			if err := tx.QueryRow(ctx, `SELECT sealed FROM records WHERE id=$1`, id2).Scan(&rec.Sealed); err != nil {
+				return err
+			}
+			v, err := sp.open(rec)
+			if err != nil {
+				return err
+			}
+			c, ok := v.(*planner.Contract)
+			if !ok {
+				return errCorrupt
+			}
+			c.Contact = to[id]
+			doc, err := json.Marshal(c)
+			if err != nil {
+				return err
+			}
+			sealed, err := vault.SealJSON(sp.key, doc, sp.record("contract", id2))
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE records SET sealed=$2, updated_at=now() WHERE id=$1`, id2, sealed); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
 

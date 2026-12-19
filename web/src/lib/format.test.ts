@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addMonths, moneyInput, nextDue, parseMoney, perYear } from "./format";
+import { addMonths, linkTitle, moneyInput, nextDue, parseMoney, perYear } from "./format";
 
 test("amounts as people type them", () => {
   for (const [s, want] of [["1.234,56", 123456], ["1,234.56", 123456], ["49,9", 4990], ["49.90", 4990], ["0,29", 29], ["1200", 120000], ["1.200", 120000],
@@ -15,4 +15,12 @@ test("due dates follow the server's rules", () => {
   expect(nextDue({ first_due: "2026-01-01", end_date: "2026-12-31", interval: 12 }, "2026-06-01")).toBeNull();
   expect(nextDue({ first_due: "2026-01-01", end_date: null, interval: 0 }, "2026-06-01")).toBeNull();
   expect(perYear({ amount_cents: 1000, interval: 3 })).toBe(4000);
+});
+
+test("names of linked documents", () => {
+  const name = (url: string, title = "") => linkTitle({ url, title });
+  expect(name("https://paperless.example.com/documents/123/details")).toBe("Paperless-Dokument 123");
+  expect(name("https://example.com/dms/documents/7")).toBe("Paperless-Dokument 7");
+  expect(name("https://paperless.example.com/view/4")).toBe("paperless.example.com");
+  expect(name("https://x.example/documents/1/", "Police")).toBe("Police");
 });

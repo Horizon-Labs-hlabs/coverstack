@@ -2,6 +2,7 @@ package planner
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -120,14 +121,17 @@ func TestValidate(t *testing.T) {
 		t.Fatalf("valid contract: %v %+v", err, c)
 	}
 	for field, mod := range map[string]func(*Contract){
-		"kind":          func(c *Contract) { c.Kind = "x" },
-		"category":      func(c *Contract) { c.Category = "salary" },
-		"name":          func(c *Contract) { c.Name = "  " },
-		"interval":      func(c *Contract) { c.Interval = 5 },
-		"amount_cents":  func(c *Contract) { c.AmountCents = -1 },
-		"first_due":     func(c *Contract) { c.FirstDue = Date{} },
-		"end_date":      func(c *Contract) { c.EndDate = d("2026-01-01") },
-		"portal":        func(c *Contract) { c.Portal = "javascript:alert(1)" },
+		"kind":         func(c *Contract) { c.Kind = "x" },
+		"category":     func(c *Contract) { c.Category = "salary" },
+		"name":         func(c *Contract) { c.Name = "  " },
+		"interval":     func(c *Contract) { c.Interval = 5 },
+		"amount_cents": func(c *Contract) { c.AmountCents = -1 },
+		"first_due":    func(c *Contract) { c.FirstDue = Date{} },
+		"end_date":     func(c *Contract) { c.EndDate = d("2026-01-01") },
+		"portal":       func(c *Contract) { c.Portal = "javascript:alert(1)" },
+		"links": func(c *Contract) {
+			c.Links = []Link{{URL: "https://dms.example.com/documents/7/"}, {URL: "javascript:alert(1)"}}
+		},
 		"contact.email": func(c *Contract) { c.Contact.Email = "a@b\r\nBcc: x@y" },
 	} {
 		c := ok()
@@ -135,6 +139,56 @@ func TestValidate(t *testing.T) {
 		if e, isInv := c.Validate().(*Invalid); !isInv || e.Field != field { //nolint:errorlint // returned directly
 			t.Errorf("%s: got %v", field, e)
 		}
+	}
+	for _, tc := range []struct {
+		category string
+		details  map[string]any
+		ok       bool
+	}{
+		{"disability", map[string]any{"pension": 180000.0, "until_year": 2055.0, "premium_growth": 300.0}, true},
+		{"car", map[string]any{"car_cover": "full", "sf_full": " SF 12 "}, true},
+		{"liability", map[string]any{"pension": 180000.0}, false}, // belongs to another category
+		{"car", map[string]any{"car_cover": "gold"}, false},
+		{"car", map[string]any{"car_cover": 1.0}, false},
+		{"car", map[string]any{"sf_full": strings.Repeat("x", 21)}, false},
+		{"liability", map[string]any{"sum": "viel"}, false},
+		{"liability", map[string]any{"sum": -1.0}, false},
+		{"liability", map[string]any{"sum": 1.5}, false},
+		{"liability", map[string]any{"sum": 1e15}, false},
+		{"liability", map[string]any{"sum": nil}, false},
+	} {
+		c := ok()
+		c.Category, c.Details = tc.category, tc.details
+		if err := c.Validate(); (err == nil) != tc.ok {
+			t.Errorf("details %s %v: %v", tc.category, tc.details, err)
+		}
+	}
+	bundle := func(parts ...Part) Contract {
+		c := ok()
+		c.Category, c.Parts = Combi, parts
+		return c
+	}
+	c = bundle(Part{Category: "household", AmountCents: 7000}, Part{Category: "liability", AmountCents: 5000, Details: map[string]any{"sum": 1.0}})
+	if err := c.Validate(); err != nil || c.AmountCents != 12000 || c.Parts[0].Coverages == nil {
+		t.Errorf("combined contract: %v %+v", err, c)
+	}
+	c = bundle(Part{Category: "household"}, Part{Category: "liability"}) // premium known as a whole only
+	if err := c.Validate(); err != nil || c.AmountCents != 5900 {
+		t.Errorf("combined contract: %v %+v", err, c)
+	}
+	plain := ok()
+	plain.Parts = []Part{{Category: "household"}}
+	for name, c := range map[string]Contract{
+		"no parts": bundle(), "nested": bundle(Part{Category: Combi}), "unknown": bundle(Part{Category: "salary"}), "parts without combi": plain,
+		"negative": bundle(Part{Category: "car", AmountCents: -1}), "foreign detail": bundle(Part{Category: "car", Details: map[string]any{"pension": 1.0}}),
+	} {
+		if c.Validate() == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	rent := Contract{Kind: Expense, Category: "other", Name: "Miete", Interval: 1, FirstDue: d("2027-01-01"), Details: map[string]any{"sum": 1.0}}
+	if rent.Validate() == nil {
+		t.Error("details on something that is no insurance")
 	}
 	a := Account{Type: "checking", Name: "Giro", IBAN: "de89 3704 0044 0532 0130 00", BalanceDate: d("2026-12-01")}
 	if err := a.Validate(); err != nil || a.IBAN != "DE89370400440532013000" {

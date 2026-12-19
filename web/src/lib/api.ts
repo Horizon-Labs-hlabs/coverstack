@@ -58,12 +58,19 @@ export interface Me {
 
 export type Kind = "insurance" | "expense" | "income" | "saving";
 export interface Coverage { title: string; limit: string; included: boolean }
+/** Values of the insurance category: cents, hundredths of a percent, whole numbers or text. See insurance.ts. */
+export type Details = Record<string, number | string>;
+/** What a policy covers: on its own, or as one part of a combined contract. */
+export interface Benefits { category: string; amount_cents: number; deductible_cents: number; insured: string; coverages: Coverage[]; details?: Details | null }
+export interface Part extends Benefits { name: string }
+/** A document elsewhere, for example in Paperless-ngx. */
+export interface DocLink { title: string; url: string }
 export interface Contact { name: string; role: string; phone: string; email: string }
 export interface Contract {
   id: string; kind: Kind; category: string; name: string; provider: string; number: string;
   amount_cents: number; interval: number; first_due: string | null; end_date: string | null;
   term_end: string | null; notice_months: number; renewal_months: number;
-  deductible_cents: number; insured: string; coverages: Coverage[]; contact: Contact; claims_phone: string; portal: string; notes: string; paid_by: string;
+  deductible_cents: number; insured: string; coverages: Coverage[]; details?: Details | null; parts?: Part[] | null; contact: Contact; claims_phone: string; portal: string; links?: DocLink[] | null; notes: string; paid_by: string;
 }
 export interface PlanItem { title: string; amount_cents: number; due: string | null }
 export interface Plan { id: string; category: string; name: string; start: string | null; end: string | null; items: PlanItem[]; notes: string; paid_by: string }
@@ -93,7 +100,7 @@ export interface SharedMonth {
 export interface Doc { id: string; name: string; type: string; size: number; created_at: string }
 
 export const CATEGORIES: Record<Kind, readonly string[]> = {
-  insurance: ["liability", "household", "building", "car", "disability", "life", "health", "dental", "legal", "accident", "travel", "pet", "other"],
+  insurance: ["combi", "liability", "household", "building", "car", "disability", "life", "health", "dental", "legal", "accident", "travel", "pet", "other"],
   expense: ["housing", "energy", "telecom", "mobility", "living", "streaming", "membership", "loan", "childcare", "tax", "other"],
   income: ["salary", "bonus", "benefits", "pension", "rental", "other"],
   saving: ["etf", "savings", "retirement", "building_society", "other"],

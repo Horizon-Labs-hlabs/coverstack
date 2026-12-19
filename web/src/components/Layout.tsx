@@ -34,7 +34,7 @@ function Together() {
 
 const logout = async () => {
   await post("/auth/logout").catch(() => {});
-  location.assign("/login"); // full load: nothing decrypted stays in memory
+  location.replace("/login"); // full load: nothing decrypted stays in memory
 };
 
 /** Signs out an unattended browser, so that no balance stays on the screen. */

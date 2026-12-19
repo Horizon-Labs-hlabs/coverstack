@@ -28,7 +28,10 @@ Coverstack answers this without digging through folders.
 ## What it does
 
 **Protection**
-- All insurance policies with benefits, limits, deductible and insured people.
+- All insurance policies with the values that fit them: sums insured, deductible, no-claims class, refunds, benefits and limits.
+- Combined policies: several insurances in one contract. One contact, such as your broker, for any number of contracts.
+- Links to your papers in Paperless-ngx or another archive, next to the encrypted documents in Coverstack.
+- Disability insurance: what you pay and what you get in the end, with the agreed yearly increases.
 - Contact person, claims hotline and customer portal, one click away.
 - Term and notice period. Coverstack works out the day by which you have to cancel.
 - Documents (PDF, PNG, JPEG), stored encrypted.

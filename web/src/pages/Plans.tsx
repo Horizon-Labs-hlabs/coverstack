@@ -67,10 +67,10 @@ function PlanForm({ initial, onClose }: { initial: Plan; onClose: () => void }) 
         <div className="flex flex-col gap-2 sm:col-span-2">
           <h3 className="kicker m-0 text-fg-soft">{t("plan.items")}</h3>
           {items.map((i) => (
-            <div key={i.key} className="flex flex-wrap items-center gap-2 rounded-lg bg-soft p-2 sm:flex-nowrap">
-              <input className="input min-w-0 basis-full sm:basis-auto sm:flex-[2]" required maxLength={200} placeholder={t("plan.item")} aria-label={t("plan.item")} value={i.title} onChange={(e) => item(i.key, { title: e.target.value })} />
-              <span className="min-w-0 flex-1"><MoneyInput required label={t("amount")} value={i.amount_cents} onChange={(v) => item(i.key, { amount_cents: v })} /></span>
-              <span className="min-w-0 flex-1" title={t("plan.due")}><DateInput required label={t("plan.due")} value={i.due} onChange={(v) => item(i.key, { due: v })} /></span>
+            <div key={i.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_auto] items-center gap-2 rounded-lg bg-soft p-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+              <input className="input col-span-3 sm:col-span-1" required maxLength={200} placeholder={t("plan.item")} aria-label={t("plan.item")} value={i.title} onChange={(e) => item(i.key, { title: e.target.value })} />
+              <span><MoneyInput required label={t("amount")} value={i.amount_cents} onChange={(v) => item(i.key, { amount_cents: v })} /></span>
+              <span className="max-sm:[&_input]:!px-1.5" title={t("plan.due")}><DateInput required label={t("plan.due")} value={i.due} onChange={(v) => item(i.key, { due: v })} /></span>
               <Button size="sm" variant="ghost" aria-label={t("remove")} icon={<Trash2 size={15} />} onClick={() => setItems((v) => v.filter((x) => x.key !== i.key))} />
             </div>
           ))}

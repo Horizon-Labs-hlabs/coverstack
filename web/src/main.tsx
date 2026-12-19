@@ -33,6 +33,9 @@ setUnauthorizedHandler(() => {
   if (!location.pathname.startsWith("/login")) location.assign("/login");
 });
 
+// The back button may bring back a frozen page from before the sign-out: load it anew.
+window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+
 function Protected({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth();
   const loc = useLocation();

@@ -81,13 +81,17 @@ contract("income", "bonus", "Weihnachtsgeld", "Musterwerk GmbH", 1400, 12, f"{to
 contract("income", "benefits", "Kindergeld", "Familienkasse", 259, 1, date(-6, 12))
 
 main = contract("insurance", "liability", "Privathaftpflicht Familie", "Beispiel Versicherung", 74.9, 12, date(2, 1), number="PH-0000-1234", insured="Alex, Kim und Kind", deductible_cents=15000, contact=broker,
-    claims_phone="+49 30 23125 999", portal="https://example.com/kundenportal", notes="Schaden immer zuerst telefonisch melden.", **term(5),
-    coverages=covers(("Personen- und Sachschäden", "50 Mio. €"), ("Mietsachschäden", "10 Mio. €"), ("Schlüsselverlust", "50.000 €"), ("Gefälligkeitsschäden", "50 Mio. €"), ("Forderungsausfall", "50 Mio. €"), ("Drohnen über 250 g", "-")))
-contract("insurance", "household", "Hausrat", "Beispiel Versicherung", 118.4, 12, date(4, 1), number="HR-0000-5678", contact=broker, **term(7), coverages=covers(("Einbruch, Feuer, Leitungswasser", "65.000 €"), ("Fahrraddiebstahl", "2.500 €"), ("Elementarschäden", "-")))
-contract("insurance", "car", "Kfz Kombi", "Muster Direkt", 142.35, 3, date(1, 1), number="KF-0000-9012", insured="Kombi, B-XX 0000", deductible_cents=30000, claims_phone="+49 30 23125 888", **term(12 - today.month or 12, 1), coverages=covers(("Haftpflicht", "100 Mio. €"), ("Teilkasko", "150 € SB"), ("Vollkasko", "300 € SB"), ("Schutzbrief", "Europa")))
-contract("insurance", "disability", "Berufsunfähigkeit", "Muster Leben", 68.2, 1, date(-6, 1), number="BU-0000-3456", contact=broker, coverages=covers(("Monatliche Rente", "1.800 €"), ("Leistung bis", "Alter 67")))
+    claims_phone="+49 30 23125 999", portal="https://example.com/kundenportal", notes="Schaden immer zuerst telefonisch melden.", links=[{"title": "", "url": "https://paperless.example.com/documents/123/details"}], **term(5),
+    details={"sum": 5_000_000_000, "persons": "family"}, coverages=covers(("Personen- und Sachschäden", "50 Mio. €"), ("Mietsachschäden", "10 Mio. €"), ("Schlüsselverlust", "50.000 €"), ("Gefälligkeitsschäden", "50 Mio. €"), ("Forderungsausfall", "50 Mio. €"), ("Drohnen über 250 g", "-")))
+contract("insurance", "household", "Hausrat", "Beispiel Versicherung", 118.4, 12, date(4, 1), number="HR-0000-5678", contact=broker, **term(7), details={"sum": 6_500_000, "area": 92, "no_underinsurance": 1}, coverages=covers(("Einbruch, Feuer, Leitungswasser", "65.000 €"), ("Fahrraddiebstahl", "2.500 €"), ("Elementarschäden", "-")))
+contract("insurance", "car", "Kfz Kombi", "Muster Direkt", 142.35, 3, date(1, 1), number="KF-0000-9012", insured="Kombi, B-XX 0000", details={"car_cover": "full", "sum": 10_000_000_000, "deductible_partial": 15000, "deductible_full": 30000, "sf_liability": "SF 12", "sf_full": "SF 10", "mileage": 12000}, claims_phone="+49 30 23125 888", **term(12 - today.month or 12, 1), coverages=covers(("Schutzbrief", "Europa"), ("Marderschäden", "3.000 €"), ("Rabattschutz", "-")))
+contract("insurance", "disability", "Berufsunfähigkeit", "Muster Leben", 68.2, 1, date(-6, 1), number="BU-0000-3456", contact=broker, details={"pension": 180000, "until_year": today.year + 31, "premium_growth": 300, "pension_growth": 200, "claim_growth": 150, "degree": 5000}, coverages=covers(("Nachversicherungsgarantie", "bis Alter 45"), ("Verzicht auf abstrakte Verweisung", "")))
 contract("insurance", "legal", "Rechtsschutz", "Recht & Muster", 229, 12, date(9, 1), number="RS-0000-7890", deductible_cents=15000, **term(6), coverages=covers(("Privat", "unbegrenzt"), ("Beruf", "unbegrenzt"), ("Miete", "-")))
-contract("insurance", "dental", "Zahnzusatz", "Muster Kranken", 21.5, 1, date(-6, 1), coverages=covers(("Zahnersatz", "90 %"), ("Prophylaxe", "2 × im Jahr")))
+contract("insurance", "dental", "Zahnzusatz", "Muster Kranken", 21.5, 1, date(-6, 1), details={"prosthesis": 9000, "treatment": 10000, "prophylaxis": 16000}, coverages=covers(("Implantate", "90 %"), ("Zahnreinigung", "2 × im Jahr")))
+
+contract("insurance", "combi", "Familienschutz", "Muster Direkt", 0, 12, date(5, 1), number="FS-0000-2468", contact=broker, **term(8), parts=[
+    {"category": "accident", "name": "Unfall Kind", "amount_cents": 8400, "insured": "Kind", "details": {"base_sum": 10_000_000, "progression": 22500}, "coverages": covers(("Bergungskosten", "50.000 €"))},
+    {"category": "travel", "amount_cents": 3900, "insured": "Alex, Kim und Kind", "details": {"trip_days": 56}, "coverages": covers(("Rücktransport", "unbegrenzt"), ("Gepäck", "-"))}])
 
 rent = contract("expense", "housing", "Miete", "Hausverwaltung Muster", 1120, 1, date(-6, 3), contact={"name": "Robin Winter", "role": "Hausverwaltung", "phone": "+49 30 23125 120", "email": "verwaltung@example.com"})
 power = contract("expense", "energy", "Strom", "Stadtwerke Beispiel", 84, 1, date(-6, 15), number="ST-0000-1111", **term(4, 1))
@@ -131,5 +135,5 @@ for day, who, budget, title, euro in ((2, "kim", food, "Supermarkt", 96.4), (5, 
 # kim may read the insurance, including the documents, and nothing else
 insurance = next(s["id"] for s in get("/spaces") if s["area"] == "insurance")
 call("/shares", {"username": "kim", "spaces": [insurance], "password": logins[0]["password"]})
-assert len(get(f"/spaces/{insurance}/contracts", kim)) == 6
+assert len(get(f"/spaces/{insurance}/contracts", kim)) == 7
 print("demo data created, login in", out)

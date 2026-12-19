@@ -101,8 +101,8 @@ export function Field({ label, hint, children, className }: { label: ReactNode; 
   );
 }
 
-/** Text field for an amount. Reports NaN while the text is not a valid amount, which blocks saving. */
-export function MoneyInput({ value, onChange, label, required }: { value: number; onChange: (cents: number) => void; label?: string; required?: boolean }) {
+/** Text field for an amount or, with another unit, for a number with two decimals. Reports NaN while the text is not a valid amount, which blocks saving. */
+export function MoneyInput({ value, onChange, label, required, unit = "€" }: { value: number; onChange: (cents: number) => void; label?: string; required?: boolean; unit?: string }) {
   const [text, setText] = useState(value ? moneyInput(value) : "");
   const ref = useRef<HTMLInputElement>(null);
   return (
@@ -115,7 +115,7 @@ export function MoneyInput({ value, onChange, label, required }: { value: number
           onChange(c ?? NaN);
         }}
         onBlur={() => { const c = parseMoney(text); if (c !== null) setText(moneyInput(c)); }} />
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-soft">€</span>
+      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-soft">{unit}</span>
     </span>
   );
 }

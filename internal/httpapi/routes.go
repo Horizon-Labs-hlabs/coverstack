@@ -55,6 +55,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	crud[planner.Account](s, h, "accounts", "account", true)
 	crud[planner.Budget](s, h, "budgets", "budget", false)
 	crud[planner.Spending](s, h, "spendings", "spending", false)
+	h("POST /api/contacts", user, s.assignContact)
 	h("POST /api/contracts/{id}/move", user, s.move("contract"))
 	h("POST /api/plans/{id}/move", user, s.move("plan"))
 	h("GET /api/overview", user, s.overview)

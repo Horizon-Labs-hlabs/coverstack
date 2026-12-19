@@ -23,7 +23,9 @@ Coverstack beantwortet das, ohne dass du in Ordnern wühlst.
 
 ## Was es kann
 
-- **Versicherungen** mit Leistungen, Selbstbeteiligung, Ansprechpartner, Schaden-Hotline und verschlüsselten Dokumenten.
+- **Versicherungen** mit den Werten, die zur Art passen, Leistungen, Selbstbeteiligung, Ansprechpartner, Schaden-Hotline und verschlüsselten Dokumenten.
+- **Kombi-Verträge** mit mehreren Versicherungen. Ein Ansprechpartner, zum Beispiel dein Makler, gilt für beliebig viele Verträge.
+- **Verweise auf Dokumente** in Paperless-ngx oder einem anderen Archiv.
 - **Kündigungsfristen:** Coverstack rechnet aus, bis wann du kündigen musst.
 - **Monatsplan:** Gehalt, feste Kosten und Sparraten mit ihrem Intervall eintragen, bis zu 36 Monate vorausschauen.
 - **Urlaub und Pläne** mit mehreren Zahlungen, jede in ihrem Monat.

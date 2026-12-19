@@ -235,6 +235,44 @@ func TestDBUsersAreIsolated(t *testing.T) {
 	anna.do("GET", "/api/contracts", nil, 500)
 }
 
+// One broker for several contracts, changed in one place. One contract that is
+// out of reach stops the whole change.
+func TestDBContactForSeveralContracts(t *testing.T) {
+	e := newEnv(t, false)
+	anna, _ := e.firstAdmin()
+	ben := e.invited(anna, "ben", "user")
+	add := func(c *client, name string) string {
+		return c.do("POST", "/api/contracts", contract(name), 201)["id"].(string)
+	}
+	one, two, foreign := add(anna, "Hausrat"), add(anna, "Kfz"), add(ben, "Reise")
+	doc := anna.upload(one, "%PDF-1.7 Police")
+	contacts := func() string {
+		out := ""
+		for _, c := range anna.arr("/api/contracts") {
+			out += fmt.Sprint(c["name"], "=", c["contact"].(m)["name"], " ", c["number"], ";")
+		}
+		return out
+	}
+	broker := m{"name": " Maria Makler ", "email": "maria@example.com"}
+	anna.do("POST", "/api/contacts", m{"contact": broker, "set": []string{one, foreign}}, 404)
+	if got := contacts(); got != "Hausrat=Erika Beispiel VS-4711;Kfz=Erika Beispiel VS-4711;" {
+		t.Fatalf("half a change: %s", got)
+	}
+	anna.do("POST", "/api/contacts", m{"contact": broker, "set": []string{one, two}}, 204)
+	if got := contacts(); got != "Hausrat=Maria Makler VS-4711;Kfz=Maria Makler VS-4711;" {
+		t.Fatalf("assigned: %s", got)
+	}
+	anna.do("POST", "/api/contacts", m{"contact": broker, "set": []string{one}, "clear": []string{two}}, 204)
+	if got := contacts(); got != "Hausrat=Maria Makler VS-4711;Kfz= VS-4711;" {
+		t.Fatalf("removed: %s", got)
+	}
+	if st, b, _ := anna.raw("GET", "/api/documents/"+doc, nil, nil); st != 200 || string(b) != "%PDF-1.7 Police" {
+		t.Fatalf("document: %d", st)
+	}
+	anna.do("POST", "/api/contacts", m{"contact": m{"email": "x\r\ny"}, "set": []string{one}}, 400)
+	anna.do("POST", "/api/contacts", m{"contact": broker}, 400)
+}
+
 // Every route except the public ones refuses anonymous callers, and the
 // administration refuses normal users.
 func TestDBAccessMatrix(t *testing.T) {
@@ -247,7 +285,7 @@ func TestDBAccessMatrix(t *testing.T) {
 		"GET /api/contracts", "POST /api/contracts", "PUT /api/contracts" + id, "DELETE /api/contracts" + id, "GET /api/plans", "POST /api/plans", "PUT /api/plans" + id, "DELETE /api/plans" + id,
 		"GET /api/accounts", "POST /api/accounts", "PUT /api/accounts" + id, "DELETE /api/accounts" + id,
 		"GET /api/contracts" + id + "/documents", "POST /api/contracts" + id + "/documents", "GET /api/documents" + id, "DELETE /api/documents" + id,
-		"POST /api/me/oidc/link", "POST /api/me/oidc/unlink", "POST /api/shares", "GET /api/spaces", "POST /api/spaces", "PATCH /api/spaces" + id, "DELETE /api/spaces" + id,
+		"POST /api/contacts", "POST /api/me/oidc/link", "POST /api/me/oidc/unlink", "POST /api/shares", "GET /api/spaces", "POST /api/spaces", "PATCH /api/spaces" + id, "DELETE /api/spaces" + id,
 		"POST /api/spaces" + id + "/accept", "DELETE /api/spaces" + id + "/members" + id, "GET /api/spaces" + id + "/month", "POST /api/contracts" + id + "/move", "POST /api/plans" + id + "/move",
 		"PUT /api/budgets" + id, "DELETE /api/budgets" + id, "PUT /api/spendings" + id, "DELETE /api/spendings" + id}
 	for _, kind := range []string{"contracts", "plans", "accounts", "budgets", "spendings"} {

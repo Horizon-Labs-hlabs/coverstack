@@ -2,10 +2,13 @@ import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check as Tick, Download, ExternalLink, FileText, Mail, Pencil, Phone, Plus, ShieldCheck, Trash2, Upload, X } from "lucide-react";
-import { del, get, upload, type Contract, type Doc } from "../lib/api";
+import { del, get, upload, type Contract, type Doc, type DocLink } from "../lib/api";
 import { addMonths, day, fileSize, money, nextDue, perYear, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
 import { isEnded, newContract, useDelete, usePlace, useRecords } from "../lib/records";
+import { DetailList, headline, Projection } from "../components/InsuranceDetails";
+import { COMBI, policies } from "../lib/insurance";
+import { DocAnchor } from "../components/DocLinks";
 import { ContractForm } from "../components/ContractForm";
 import { Badge, Button, Card, Empty, ErrorBox, KV, PageHeader, Spinner, toast, useConfirm } from "../components/ui";
 
@@ -18,7 +21,7 @@ export function InsurancePage() {
   if (q.isLoading) return <Spinner />;
   const all = (q.data ?? []).filter((c) => c.kind === "insurance");
   const s = search.trim().toLowerCase();
-  const shown = all.filter((c) => !s || [c.name, c.provider, c.number, c.insured, tx("cat." + c.category), ...c.coverages.map((x) => x.title)].some((v) => v.toLowerCase().includes(s)))
+  const shown = all.filter((c) => !s || [c.name, c.provider, c.number, tx("cat." + c.category), c.contact.name, ...policies(c).flatMap((p) => [p.name, p.insured, tx("cat." + p.category), ...p.coverages.map((x) => x.title)])].some((v) => v.toLowerCase().includes(s)))
     .sort((a, b) => Number(isEnded(a, now)) - Number(isEnded(b, now)));
   const year = all.filter((c) => !isEnded(c, now) && c.interval > 0).reduce((a, c) => a + perYear(c), 0);
   return (
@@ -34,7 +37,7 @@ export function InsurancePage() {
           return (
             <Link key={c.id} to={c.id} className="card flex flex-col gap-3 p-4 transition-colors hover:border-brand">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0"><div className="truncate font-head text-[15px] font-bold">{c.name}</div><div className="truncate text-[13px] text-fg-soft">{c.provider || "–"}</div></div>
+                <div className="min-w-0"><div className="truncate font-head text-[15px] font-bold">{c.name}</div><div className="truncate text-[13px] text-fg-soft">{c.provider || "–"}</div>{headline(c) && <div className="mt-1 truncate text-[12.5px]">{headline(c)}</div>}</div>
                 {isEnded(c, now) ? <Badge>{t("c.ended")}</Badge> : <Badge tone="brand">{tx("cat." + c.category)}</Badge>}
               </div>
               <div className="mt-auto flex items-end justify-between gap-2">
@@ -83,17 +86,8 @@ export function InsuranceDetailPage() {
       <ErrorBox error={remove.error} />
       <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Card title={t("c.coverages")} pad={false}>
-            {c.coverages.length === 0 ? <Empty>{t("c.noCoverages")}</Empty> : (
-              <ul className="m-0 list-none p-0">{c.coverages.map((x, i) => (
-                <li key={i} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
-                  {x.included ? <Tick size={16} className="shrink-0 text-brand" aria-label={t("c.included")} /> : <X size={16} className="shrink-0 text-fg-soft" aria-label={t("c.notIncluded")} />}
-                  <span className={"min-w-0 flex-1 " + (x.included ? "" : "text-fg-soft")}>{x.title}</span><span className="text-right text-fg-soft">{x.included ? x.limit : t("c.notIncluded")}</span>
-                </li>))}</ul>
-            )}
-            <dl className="m-0 border-t border-line px-4 py-2"><KV label={t("c.deductible")}>{c.deductible_cents ? money(c.deductible_cents) : t("none")}</KV><KV label={t("c.insured")}>{c.insured}</KV></dl>
-          </Card>
-          <Documents contract={c.id} />
+          {policies(c).map((p, i) => <Policy key={i} c={p} title={c.category === COMBI ? [tx("cat." + p.category), p.name !== tx("cat." + p.category) && p.name].filter(Boolean).join(" · ") : t("c.coverages")} share={c.category === COMBI ? p.amount_cents : 0} />)}
+          <Documents contract={c.id} links={c.links ?? []} />
           {c.notes && <Card title={t("notes")}><p className="m-0 whitespace-pre-wrap">{c.notes}</p></Card>}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -124,7 +118,26 @@ export function InsuranceDetailPage() {
   );
 }
 
-function Documents({ contract }: { contract: string }) {
+/** One insurance: the contract itself or a part of it. */
+function Policy({ c, title, share }: { c: Contract; title: string; share: number }) {
+  return (
+    <>
+      <Card title={title} pad={false}>
+        <dl className="m-0 px-4 py-2">{share > 0 && <KV label={t("cb.share")}>{money(share)} {t(`interval.${c.interval}` as "interval.1")}</KV>}<DetailList c={c} />{(c.category !== "car" || c.deductible_cents > 0) && <KV label={t("c.deductible")}>{c.deductible_cents ? money(c.deductible_cents) : t("none")}</KV>}<KV label={t("c.insured")}>{c.insured}</KV></dl>
+        {c.coverages.length === 0 ? !Object.keys(c.details ?? {}).length && <div className="border-t border-line"><Empty>{t("c.noCoverages")}</Empty></div> : (
+          <ul className="m-0 list-none border-t border-line p-0">{c.coverages.map((x, i) => (
+            <li key={i} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
+              {x.included ? <Tick size={16} className="shrink-0 text-brand" aria-label={t("c.included")} /> : <X size={16} className="shrink-0 text-fg-soft" aria-label={t("c.notIncluded")} />}
+              <span className={"min-w-0 flex-1 " + (x.included ? "" : "text-fg-soft")}>{x.title}</span><span className="text-right text-fg-soft">{x.included ? x.limit : t("c.notIncluded")}</span>
+            </li>))}</ul>
+        )}
+      </Card>
+      <Projection c={c} />
+    </>
+  );
+}
+
+function Documents({ contract, links }: { contract: string; links: DocLink[] }) {
   const qc = useQueryClient();
   const { writable } = usePlace();
   const file = useRef<HTMLInputElement>(null);
@@ -138,7 +151,8 @@ function Documents({ contract }: { contract: string }) {
     <Card title={t("c.documents")} pad={false} actions={writable && <Button size="sm" loading={up.isPending} icon={<Upload size={14} />} onClick={() => file.current?.click()}>{t("c.upload")}</Button>}>
       <input ref={file} type="file" hidden multiple accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) up.mutate(files); }} />
       {up.error && <div className="p-3"><ErrorBox error={up.error} /></div>}
-      {!q.data?.length ? <Empty icon={<FileText size={26} />}>{q.error ? <ErrorBox error={q.error} /> : t(writable ? "c.noDocs" : "con.empty")}</Empty> : <div>{q.data.map((d) => (
+      {links.length > 0 && <ul className={"m-0 list-none p-0" + (q.data?.length ? " border-b border-line" : "")}>{links.map((l, i) => <li key={i} className="border-b border-line px-4 py-2.5 last:border-0"><DocAnchor link={l} /></li>)}</ul>}
+      {!q.data?.length ? (q.error || !links.length) && <Empty icon={<FileText size={26} />}>{q.error ? <ErrorBox error={q.error} /> : t(writable ? "c.noDocs" : "con.empty")}</Empty> : <div>{q.data.map((d) => (
         <div key={d.id} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
           <FileText size={16} className="shrink-0 text-fg-soft" />
           <span className="min-w-0 flex-1"><span className="block truncate">{d.name}</span><span className="block text-[12px] text-fg-soft">{fileSize(d.size)} · {day(d.created_at)}</span></span>

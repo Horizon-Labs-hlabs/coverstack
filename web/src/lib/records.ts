@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { del, get, post, put, type Account, type Budget, type Contract, type Kind, type Plan, type Space, type Spending } from "./api";
+import { del, get, post, put, type Account, type Budget, type Contact, type Contract, type Kind, type Part, type Plan, type Space, type Spending } from "./api";
 
 type Types = { contracts: Contract; plans: Plan; accounts: Account; budgets: Budget; spendings: Spending };
 
@@ -48,9 +48,11 @@ export function refresh(qc: QueryClient, ...paths: string[]) {
   for (const k of [...paths, "overview", "forecast", "month"]) void qc.invalidateQueries({ queryKey: [k] });
 }
 
+export const noContact: Contact = { name: "", role: "", phone: "", email: "" };
+export const newPart = (category: string): Part => ({ category, name: "", amount_cents: 0, deductible_cents: 0, insured: "", coverages: [], details: {} });
 export const newContract = (kind: Kind): Contract => ({
   id: "", kind, category: { insurance: "liability", expense: "housing", income: "salary", saving: "etf" }[kind], name: "", provider: "", number: "",
   amount_cents: 0, interval: kind === "insurance" ? 12 : 1, first_due: null, end_date: null, term_end: null, notice_months: kind === "insurance" ? 3 : 1, renewal_months: kind === "insurance" ? 12 : 1,
-  deductible_cents: 0, insured: "", coverages: [], contact: { name: "", role: "", phone: "", email: "" }, claims_phone: "", portal: "", notes: "", paid_by: "",
+  deductible_cents: 0, insured: "", coverages: [], details: {}, parts: [], contact: noContact, claims_phone: "", portal: "", links: [], notes: "", paid_by: "",
 });
 export const isEnded = (c: Contract, today: string) => !!c.end_date && c.end_date < today;
