@@ -94,7 +94,7 @@ export const de = {
   "rt.plan": "Auf 20 Jahre verteilt wären das rund {amount} im Monat, ohne weitere Rendite.", "rt.growthHint": "Gerechnet mit deiner Annahme zur Rendite, vor Steuern und Inflation. Keine Zusage.",
   "rt.noReturn": "Ohne Rendite gerechnet. Trag eine erwartete Rendite ein, um die Entwicklung zu sehen.",
 
-  "nav.review": "Beratung", "rv.title": "Vermögen & Absicherung", "rv.asOf": "Stand {date}", "rv.full": "Vollbild", "rv.exit": "Vollbild beenden", "rv.show": "Angezeigte Bereiche", "rv.wealth": "Vermögen",
+  "nav.review": "Dashboard", "rv.title": "Vermögen & Absicherung", "rv.asOf": "Stand {date}", "rv.full": "Vollbild", "rv.exit": "Vollbild beenden", "rv.show": "Angezeigte Bereiche", "rv.wealth": "Vermögen",
   "rv.saving": "Sparen & Altersvorsorge", "rv.cover": "Absicherung", "rv.budget": "Monatsbudget", "rv.savingRate": "Sparraten", "rv.perMonth": "im Monat · {n} Verträge",
   "rv.withoutPlans": "dazu {amount} in Altersvorsorge-Verträgen", "rv.debts": "Schulden", "rv.noAccounts": "Trag unter Konten & Anlagen deine Konten und Depots ein, dann erscheinen sie hier.", "rv.today": "heute",
   "rv.later": "ab {year} rund", "rv.laterHint": "Künftige Werte: gerechnet mit deiner Annahme zur Rendite, vor Steuern und Inflation. Keine Zusage.", "rv.missing": "Nicht eingetragen: {list}",

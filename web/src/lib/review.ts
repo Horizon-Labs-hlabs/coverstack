@@ -1,4 +1,4 @@
-// Puts assets and insurance in order for the page shown to an adviser.
+// Puts assets and insurance in order for the dashboard.
 import type { Account, Contract } from "./api";
 import { COMBI, policies } from "./insurance";
 

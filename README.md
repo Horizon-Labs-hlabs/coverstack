@@ -41,7 +41,7 @@ Coverstack answers this without digging through folders.
 - Enter your salary, fixed costs and savings plans with their interval: monthly, quarterly, yearly and more.
 - Skip a payment or change it for single months: a bonus that is not paid, unpaid leave.
 - Balances with history: a new balance takes seconds, and you see how your net worth develops.
-- One page for a meeting with your adviser: assets, pensions and cover in full screen, details on a click.
+- A dashboard to look at or to show: assets, pensions and cover in full screen, details on a click.
 - The monthly plan shows up to 36 months ahead what comes, what goes and what is left. Insurance is already included.
 - Plan holidays and purchases with several payments, each in the month it is due.
 - Accounts and assets: net worth, and the expected balance at the end of each month.

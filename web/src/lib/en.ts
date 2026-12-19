@@ -93,7 +93,7 @@ export const en: Record<keyof typeof de, string> = {
   "rt.plan": "Spread over 20 years that would be about {amount} per month, without further returns.", "rt.growthHint": "Based on the return you expect, before taxes and inflation. Not a promise.",
   "rt.noReturn": "Calculated without any return. Enter an expected return to see how it may grow.",
 
-  "nav.review": "For your adviser", "rv.title": "Assets & cover", "rv.asOf": "As of {date}", "rv.full": "Full screen", "rv.exit": "Leave full screen", "rv.show": "Sections shown", "rv.wealth": "Assets",
+  "nav.review": "Dashboard", "rv.title": "Assets & cover", "rv.asOf": "As of {date}", "rv.full": "Full screen", "rv.exit": "Leave full screen", "rv.show": "Sections shown", "rv.wealth": "Assets",
   "rv.saving": "Saving & retirement", "rv.cover": "Cover", "rv.budget": "Monthly budget", "rv.savingRate": "Savings", "rv.perMonth": "per month · {n} contracts", "rv.withoutPlans": "plus {amount} in pension plans",
   "rv.debts": "Debts", "rv.noAccounts": "Enter your accounts and portfolios under Accounts & investments to see them here.", "rv.today": "today", "rv.later": "from {year} about",
   "rv.laterHint": "Future values: based on the return you expect, before taxes and inflation. Not a promise.", "rv.missing": "Not entered: {list}",
