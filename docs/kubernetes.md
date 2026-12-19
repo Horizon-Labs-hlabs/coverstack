@@ -4,7 +4,7 @@
 
 | Path | What it deploys |
 |---|---|
-| `deploy/kubernetes/cnpg-operator` | *Optional* – the [CloudNativePG](https://cloudnative-pg.io) operator (Helm chart 0.29.2 / operator 1.30.2). Skip it if the cluster already runs CNPG. |
+| `deploy/kubernetes/cnpg-operator` | *Optional* – the [CloudNativePG](https://cloudnative-pg.io) operator (Helm chart 0.29.2 / operator 1.30.2). Skip it if the cluster already runs CNPG, also when another Git repo such as Netventory installed it: only one may manage it. |
 | `deploy/kubernetes/coverstack` | Helm chart: Coverstack + a CNPG `Cluster` (PostgreSQL 18), Service, NetworkPolicies. `fleet.yaml` holds the Fleet settings. |
 
 No Ingress is created – point your own Ingress/Gateway at the Service `coverstack` (port 8080).
@@ -113,6 +113,28 @@ If `main` is branch-protected, allow `github-actions[bot]` to push or the `fleet
    ```sh
    kubectl -n coverstack logs deploy/coverstack | grep setup_token
    ```
+
+## If nothing rolls out
+
+Rancher shows *Wait Applied* and little else. The reason is in the log of the Fleet agent on the cluster, in
+`cattle-fleet-system` or, for the cluster Rancher itself runs on, in `cattle-fleet-local-system`:
+
+```sh
+kubectl -n cattle-fleet-system logs -l app=fleet-agent --tail=200 | grep '"level":"error"'
+```
+
+- **`secrets "coverstack-values" not found`**: create the Secret from step 2.
+- **`conflict with "rancher" … .image`**: somebody edited the Deployment in the Rancher UI. That field now belongs to
+  Rancher and Fleet does not overwrite it. Delete the Deployment (`kubectl -n coverstack delete deploy coverstack`) and click
+  *Force Update*; Fleet creates it again, the data is in the database. Change settings only through `coverstack-values`.
+- **Conflicts on `postgresql.cnpg.io`**: two Git repos manage the CNPG operator. **Do not just remove the path**: Fleet may
+  then uninstall the operator for every database in the cluster. Instead:
+  1. Set `keepResources: true` in the Coverstack GitRepo and click *Force Update*.
+  2. Check that `kubectl -n fleet-local get bundles -o custom-columns=N:.metadata.name,KEEP:.spec.keepResources` (or
+     `fleet-default`) shows `true`, and that the agent has tried again since.
+  3. Remove `deploy/kubernetes/cnpg-operator` from the paths.
+  4. Click *Force Update* on the other Git repo, so that it owns the operator again.
+  5. Set `keepResources` back to `false`.
 
 ## Security defaults
 
