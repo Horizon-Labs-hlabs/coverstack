@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <b>Your insurance, contracts and monthly finances in one encrypted place. Self-hosted.</b>
+  <b>Your insurance, pension plans and monthly finances in one encrypted place. Self-hosted.</b>
 </p>
 
 <p align="center">
@@ -21,17 +21,17 @@
 <p align="center"><a href="https://hlabs.biz/coverstack.html">Website</a> · <a href="README.de.md">Deutsch</a> · <a href="docs/security.md">Security</a> · <a href="docs/dependencies.md">Dependencies</a> · <a href="docs/kubernetes.md">Kubernetes</a> · <a href="docs/oidc.md">OIDC</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 Which insurance do I have, and what does it cover? Who do I call after an accident? What will be debited in March?
-Coverstack answers this without digging through folders.
+What will my pension plan be worth? Coverstack answers this without digging through folders.
 
 <p align="center"><img src="docs/screenshots/dashboard.jpg" alt="Overview: money left per month, average spending, insurance per year, assets, a chart of planned spending for 12 months, the next bookings and cancellation deadlines" width="100%"></p>
 
 ## What it does
 
 **Protection**
-- All insurance policies with the values that fit them: sums insured, deductible, no-claims class, refunds, benefits and limits.
+- Twelve [types of insurance](#insurance-types), each with the fields that fit it.
 - Combined policies: several insurances in one contract. One contact, such as your broker, for any number of contracts.
 - Links to your papers in Paperless-ngx or another archive, next to the encrypted documents in Coverstack.
-- Pension plans: Riester, Rürup and the new Altersvorsorgedepot with state subsidy and expected growth.
+- [Pension plans](#pension-plans): Riester, Rürup, the new Altersvorsorgedepot, company and private pensions.
 - Disability insurance: what you pay and what you get in the end, with the agreed yearly increases.
 - Contact person, claims hotline and customer portal, one click away.
 - Term and notice period. Coverstack works out the day by which you have to cancel.
@@ -56,12 +56,45 @@ Coverstack plans with what you enter. It does not connect to your bank and gives
 
 | | |
 |---|---|
-| ![Monthly plan with stacked spending, income marks and the expected balance](docs/screenshots/forecast.jpg) | ![Insurance with benefits, contact person, documents and cancellation deadline](docs/screenshots/insurance.jpg) |
+| ![Monthly plan with stacked spending, income marks and the expected balance](docs/screenshots/forecast.jpg) | ![Disability insurance with monthly pension, term, yearly increases and contact person](docs/screenshots/insurance.jpg) |
 | Monthly plan | Insurance in detail |
 | ![Household with shared costs, own part, budgets and who owes whom](docs/screenshots/household.jpg) | ![Sharing: own areas with their readers and what others share](docs/screenshots/sharing.jpg) |
 | Household with budgets | Sharing single areas |
+| ![Altersvorsorgedepot with basic and child subsidy and the possible growth](docs/screenshots/pension.jpg) | ![Dashboard with net worth, savings, insurance and how the assets develop](docs/screenshots/review.jpg) |
+| Pension plan with subsidy | Dashboard |
 
 <sub>Screenshots show invented data. The interface is available in German and English, light and <a href="docs/screenshots/dashboard-dark.jpg">dark</a>.</sub>
+
+## Insurance types
+
+Each type has its own fields. Typical benefits are added with a click, and you can add your own.
+
+| Type | Fields, for example |
+|---|---|
+| Liability | sum insured, tariff for single, couple or family |
+| Household contents, building | sum insured, living space, waiver of underinsurance |
+| Car | liability, partial or full cover, no-claims classes, deductibles, mileage |
+| Disability | monthly pension, term, yearly increases, degree from which it pays |
+| Life | term life, endowment or annuity, death benefit, guaranteed and expected payout |
+| Health | statutory, private or supplementary, refunds, daily sickness allowance, employer contribution |
+| Supplementary dental | refund for dentures and treatment, cleaning, limits in the first years |
+| Legal protection | sum insured, waiting period |
+| Accident | basic sum, progression with the payout for full disability, death benefit, pension |
+| Travel | sum insured, longest trip |
+| Pet | sum insured, limit per year, refund |
+
+There is also *Other* for everything else, and the combined policy for several insurances in one contract.
+
+## Pension plans
+
+| Plan | What Coverstack works out |
+|---|---|
+| Altersvorsorgedepot (from 2027) | basic and child subsidy, and what to pay for the full subsidy |
+| Riester | subsidies from income and children, with the new rules from 2027 if you want |
+| Rürup (Basisrente) | the highest tax saving per year with your marginal tax rate |
+| Company pension, private pension | employer contribution, guaranteed and expected values as stated by the provider |
+
+The possible growth uses the return you assume, before tax and inflation. It is a calculation aid, not a promise.
 
 ## Security first
 

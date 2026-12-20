@@ -1,6 +1,6 @@
 apiVersion: v2
 name: coverstack
-description: Coverstack – encrypted, self-hosted overview of insurance, contracts and monthly finances (app + CloudNativePG database)
+description: Coverstack – encrypted, self-hosted overview of insurance, pension plans and monthly finances (app + CloudNativePG database)
 type: application
 version: 0.1.0
 appVersion: "latest"
