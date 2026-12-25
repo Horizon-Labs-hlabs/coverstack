@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-25
+
+### Security
+- PostgreSQL image for Kubernetes updated to the build of 2026-12-21, with fixes for OpenSSL, glibc and shadow. The database
+  restarts once during the rollout.
+- pgx 5.14.0 fixes three vulnerabilities in functions that Coverstack does not use.
+
+### Changed
+- Updated the other Go and web dependencies.
+
 ## [0.1.6] - 2026-12-19
 
 ### Changed

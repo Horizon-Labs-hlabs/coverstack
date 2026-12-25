@@ -195,7 +195,8 @@ func TestDBNothingInPlaintext(t *testing.T) {
 	}
 	// bytea shows up as hex, where "5988" is nothing but noise: there only the
 	// hex form of the text counts.
-	plain := regexp.MustCompile(`\\\\x[0-9a-f]*`).ReplaceAllString(hay, "")
+	// The digits of random ids and of the time of day are noise as well.
+	plain := regexp.MustCompile(`\\\\x[0-9a-f]*|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|t\d\d:\d\d:\d\d(\.\d+)?`).ReplaceAllString(hay, "")
 	for _, secret := range []string{"haftpflicht", "Musterversicherung", "VS-4711", "Erika", "5988", "2027-01-01", "Haushaltskonto", "DE8937", "123456",
 		"Gardasee", "98765", "Villa", "Kunterbunt", "Wocheneinkauf", "76543", "Bauernmarkt", "43219", "Geheimer", "Police", pass, recovery, strings.ReplaceAll(recovery, "-", "")} {
 		if strings.Contains(plain, strings.ToLower(secret)) || strings.Contains(hay, fmt.Sprintf("%x", secret)) {

@@ -6,7 +6,7 @@
 
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS web
 WORKDIR /src/web
-RUN npm install --global --ignore-scripts --no-fund --no-audit pnpm@12.29.0
+RUN npm install --global --ignore-scripts --no-fund --no-audit pnpm@12.30.1
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml web/.npmrc ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY web/ ./
