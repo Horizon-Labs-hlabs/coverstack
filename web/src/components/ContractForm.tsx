@@ -4,7 +4,7 @@ import { CATEGORIES, INTERVALS, type Contract, type Part } from "../lib/api";
 import { newPart, useSave } from "../lib/records";
 import { money } from "../lib/format";
 import { t, tx } from "../lib/i18n";
-import { cleanContract, COMBI, isPension, partsTotal } from "../lib/insurance";
+import { cleanContract, COMBI, detailKey, partsTotal } from "../lib/insurance";
 import { useBelongs } from "./Belongs";
 import { ContactFields } from "./ContactFields";
 import { LinkFields } from "./DocLinks";
@@ -43,7 +43,7 @@ export function ContractForm({ initial, onClose }: { initial: Contract; onClose:
         {belongs.fields}
 
         <Section title={t("c.payment")} />
-        {sum > 0 ? <Field label={t("amount")} hint={t("cb.sum")}><input className="input num text-right" readOnly value={money(sum)} /></Field> : <Field label={t("amount")}><MoneyInput required value={c.amount_cents} onChange={(v) => set({ amount_cents: v })} /></Field>}
+        {sum > 0 ? <Field label={t("amount")} hint={t("cb.sum")}><input className="input num text-right" readOnly value={money(sum)} /></Field> : <Field label={t("amount")}><MoneyInput required zero={!!c.id} value={c.amount_cents} onChange={(v) => set({ amount_cents: v })} /></Field>}
         <Field label={t("c.interval")}><select className="input" value={c.interval} onChange={(e) => set({ interval: Number(e.target.value) })}>{INTERVALS.map((i) => <option key={i} value={i}>{t(`interval.${i}`)}</option>)}</select></Field>
         <Field label={t(c.interval ? "c.firstDue" : "ex.due")} hint={c.interval ? t("c.firstDueHint") : undefined}><DateInput required value={c.first_due} onChange={(v) => set({ first_due: v })} /></Field>
         {(c.interval > 0 || ins || c.end_date) && <Field label={`${t("c.end")} (${t("optional")})`} hint={t("c.endHint")}><DateInput value={c.end_date} onChange={(v) => set({ end_date: v })} /></Field>}
@@ -57,9 +57,9 @@ export function ContractForm({ initial, onClose }: { initial: Contract; onClose:
           </div>
         </>}
 
-        {isPension(c) && <>
-          <Section title={t("rt.title")} />
-          <DetailFields category={c.category} value={c.details ?? {}} onChange={(details) => set({ details })} />
+        {c.kind === "saving" && <>
+          <Section title={t(c.category === "retirement" ? "rt.title" : "iv.title")} />
+          <DetailFields category={detailKey(c)} value={c.details ?? {}} onChange={(details) => set({ details })} />
         </>}
 
         {ins && combi && <>

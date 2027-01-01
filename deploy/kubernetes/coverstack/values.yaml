@@ -36,6 +36,11 @@ config:
   # A session ends after this time without activity / at the latest.
   sessionIdle: 30m
   sessionMax: 12h
+  # How long "stay signed in on this device" lasts, without the limits above. "0" does not offer it.
+  sessionRemember: 168h
+  # Notifications through the push services of Google, Mozilla, Apple and Microsoft, for users
+  # who switch them on. Opens networkPolicy.pushEgress.
+  push: true
   # Optional sign-in through an identity provider. Register the redirect URI
   # <baseURL>/api/auth/oidc/callback there. See docs/oidc.md.
   oidc:
@@ -95,6 +100,11 @@ networkPolicy:
   appIngressFrom:
     - namespaceSelector: {}
   # Where the app may connect to for OIDC. Only used with config.oidc.issuer;
-  # otherwise it reaches nothing but DNS and its database.
+  # otherwise
+  # see pushEgress.
   oidcEgress:
+    - ports: [{ port: 443, protocol: TCP }]
+  # The push services have no fixed addresses. Only used with config.push; without it and
+  # OIDC the app reaches nothing but DNS and its database.
+  pushEgress:
     - ports: [{ port: 443, protocol: TCP }]

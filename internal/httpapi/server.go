@@ -18,6 +18,7 @@ import (
 
 	"coverstack/internal/auth"
 	"coverstack/internal/config"
+	"coverstack/internal/push"
 	"coverstack/internal/vault"
 )
 
@@ -25,7 +26,8 @@ type Server struct {
 	cfg     *config.Config
 	db      *pgxpool.Pool
 	keys    *vault.Keyring
-	oidc    *auth.OIDC // nil without an identity provider
+	oidc    *auth.OIDC   // nil without an identity provider
+	push    *push.Sender // nil if notifications are switched off
 	static  fs.FS
 	version string // build version, shown to signed-in users only
 
@@ -49,6 +51,17 @@ func New(cfg *config.Config, db *pgxpool.Pool, keys *vault.Keyring, static fs.FS
 	}
 	if cfg.OIDC.Issuer != "" {
 		s.oidc = auth.NewOIDC(cfg.OIDC, cfg.BaseURL.String()+"/api/auth/oidc/callback")
+	}
+	if cfg.Push {
+		// Push services want to know whom to contact about a server.
+		subject := "https://hlabs.biz/coverstack.html"
+		if cfg.BaseURL != nil && cfg.BaseURL.Scheme == "https" {
+			subject = cfg.BaseURL.String()
+		}
+		var err error
+		if s.push, err = push.New(keys.ServerKey("vapid"), subject); err != nil {
+			slog.Error("notifications are off", "err", err)
+		}
 	}
 	return s
 }
@@ -137,8 +150,8 @@ func (s *Server) handle(mux *http.ServeMux, pattern string, min access, maxBody 
 func (s *Server) securityHeaders(next http.Handler) http.Handler {
 	csp := strings.Join([]string{
 		"default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:",
-		"font-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
-		"require-trusted-types-for 'script'", "trusted-types 'none'",
+		"font-src 'self'", "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+		"require-trusted-types-for 'script'", "trusted-types coverstack-sw",
 	}, "; ")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -225,6 +238,8 @@ func (s *Server) spa() http.Handler {
 		if st, err := fs.Stat(s.static, p); p != "" && err == nil && !st.IsDir() {
 			if strings.HasPrefix(p, "assets/") {
 				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache") // icons, manifest and the service worker keep their names
 			}
 			files.ServeHTTP(w, r)
 			return
@@ -257,7 +272,7 @@ func (s *Server) cleanup(ctx context.Context) {
 		}
 	}
 	// An ended session must not leave its copy of the data key behind.
-	run(`DELETE FROM sessions WHERE expires_at < now() OR last_seen_at < now() - make_interval(secs => $1)`, s.cfg.SessionIdle.Seconds())
+	run(`DELETE FROM sessions WHERE expires_at < now() OR (NOT remember AND last_seen_at < now() - make_interval(secs => $1))`, s.cfg.SessionIdle.Seconds())
 	run(`DELETE FROM invites WHERE expires_at < now()`)
 	run(`DELETE FROM audit_log WHERE at < now() - interval '180 days'`)
 }

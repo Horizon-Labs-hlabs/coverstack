@@ -7,7 +7,7 @@ import { addMonths, day, fileSize, money, nextDue, perYear, today } from "../lib
 import { t, tx } from "../lib/i18n";
 import { isEnded, newContract, useDelete, usePlace, useRecords } from "../lib/records";
 import { DetailList, headline, Projection } from "../components/InsuranceDetails";
-import { COMBI, isPension, policies } from "../lib/insurance";
+import { COMBI, policies } from "../lib/insurance";
 import { Retirement } from "../components/Retirement";
 import { DocAnchor } from "../components/DocLinks";
 import { ContractForm } from "../components/ContractForm";
@@ -64,7 +64,7 @@ export function cancelBy(c: Contract, now: string): string | null {
   return null;
 }
 
-/** An insurance or a pension plan. */
+/** An insurance or an investment. */
 export function InsuranceDetailPage() {
   const { base, writable, id: space } = usePlace();
   const { id } = useParams();
@@ -88,7 +88,7 @@ export function InsuranceDetailPage() {
       <ErrorBox error={remove.error} />
       <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-5">
-          {isPension(c) ? <Retirement c={c} /> : policies(c).map((p, i) => <Policy key={i} c={p} title={c.category === COMBI ? [tx("cat." + p.category), p.name !== tx("cat." + p.category) && p.name].filter(Boolean).join(" · ") : t("c.coverages")} share={c.category === COMBI ? p.amount_cents : 0} />)}
+          {saving ? <Retirement c={c} /> : policies(c).map((p, i) => <Policy key={i} c={p} title={c.category === COMBI ? [tx("cat." + p.category), p.name !== tx("cat." + p.category) && p.name].filter(Boolean).join(" · ") : t("c.coverages")} share={c.category === COMBI ? p.amount_cents : 0} />)}
           <Documents contract={c.id} links={c.links ?? []} />
           {c.notes && <Card title={t("notes")}><p className="m-0 whitespace-pre-wrap">{c.notes}</p></Card>}
         </div>

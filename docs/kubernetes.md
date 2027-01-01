@@ -144,8 +144,9 @@ kubectl -n cattle-fleet-system logs -l app=fleet-agent --tail=200 | grep '"level
 - NetworkPolicies: the database accepts connections only from the Coverstack pod, its own instances and the CNPG
   operator namespace (`networkPolicy.operatorNamespace`, default `cnpg-system`). Port 8080 is open to the cluster by
   default – narrow `networkPolicy.appIngressFrom` to your ingress namespace.
-- Outgoing connections of the app are limited to DNS, its database and, only with OIDC, port 443
-  (`networkPolicy.oidcEgress`; narrow it to the address of your provider).
+- Outgoing connections of the app are limited to DNS, its database and, only with OIDC or notifications, port 443
+  (`networkPolicy.oidcEgress`, narrow it to the address of your provider; `networkPolicy.pushEgress`, closed with
+  `config.push: false`).
 - Exactly one replica with the `Recreate` strategy, because rate limits and the setup token live in memory.
 
 ## Backups

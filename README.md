@@ -28,10 +28,10 @@ What will my pension plan be worth? Coverstack answers this without digging thro
 ## What it does
 
 **Protection**
-- Twelve [types of insurance](#insurance-types), each with the fields that fit it.
+- Thirteen [types of insurance](#insurance-types), each with the fields that fit it.
 - Combined policies: several insurances in one contract. One contact, such as your broker, for any number of contracts.
 - Links to your papers in Paperless-ngx or another archive, next to the encrypted documents in Coverstack.
-- [Pension plans](#pension-plans): Riester, Rürup, the new Altersvorsorgedepot, company and private pensions.
+- [Pension plans](#pension-plans-and-investments): Riester, Rürup, the new Altersvorsorgedepot, company and private pensions.
 - Disability insurance: what you pay and what you get in the end, with the agreed yearly increases.
 - Contact person, claims hotline and customer portal, one click away.
 - Term and notice period. Coverstack works out the day by which you have to cancel.
@@ -40,13 +40,15 @@ What will my pension plan be worth? Coverstack answers this without digging thro
 **Money**
 - Enter your salary, fixed costs and savings plans with their interval: monthly, quarterly, yearly and more.
 - Skip a payment or change it for single months: a bonus that is not paid, unpaid leave.
-- Balances with history: a new balance takes seconds, and you see how your net worth develops.
+- Balances with history: a new balance takes seconds, and interactive charts show growth and decline per period and account.
 - A dashboard to look at or to show: assets, pensions and cover in full screen, details on a click.
-- The monthly plan shows up to 36 months ahead what comes, what goes and what is left. Insurance is already included.
+- The monthly plan shows up to 36 months at a time, ahead and back: what comes, what goes and what is left. Insurance is already included.
 - Plan holidays and purchases with several payments, each in the month it is due.
 - Accounts and assets: net worth, and the expected balance at the end of each month.
 
 **Together**
+- **Made for phones:** add it to the home screen as an app, stay signed in for 7 days and get a reminder once a month to
+  update your balances.
 - **Household:** share rent, insurance and holidays, and keep monthly budgets for groceries or leisure. Only your part
   counts in your own plan.
 - **Settling up:** Coverstack works out who owes whom this month, half and half or by your own split.
@@ -72,20 +74,21 @@ Each type has its own fields. Typical benefits are added with a click, and you c
 | Type | Fields, for example |
 |---|---|
 | Liability | sum insured, tariff for single, couple or family |
-| Household contents, building | sum insured, living space, waiver of underinsurance |
-| Car | liability, partial or full cover, no-claims classes, deductibles, mileage |
-| Disability | monthly pension, term, yearly increases, degree from which it pays |
-| Life | term life, endowment or annuity, death benefit, guaranteed and expected payout |
+| Household contents, building | sum insured or 1914 value, living space, natural hazards, gross negligence, waiver of underinsurance |
+| Car | liability, partial or full cover, no-claims classes, deductibles, mileage, who may drive |
+| Disability | monthly pension, how long you are insured and how long it pays, yearly increases, deferral period, gross premium |
+| Life | term life, endowment or annuity, death benefit, guaranteed and expected payout, surrender value, beneficiary |
 | Health | statutory, private or supplementary, refunds, daily sickness allowance, employer contribution |
+| Long-term care | allowance, costs or pension, amount per care grade, waiting period, state subsidy |
 | Supplementary dental | refund for dentures and treatment, cleaning, limits in the first years |
 | Legal protection | sum insured, waiting period |
 | Accident | basic sum, progression with the payout for full disability, death benefit, pension |
-| Travel | sum insured, longest trip |
-| Pet | sum insured, limit per year, refund |
+| Travel | sum insured, longest trip, region |
+| Pet | owner's liability, surgery or full cover, limit per year, refund and rate of the vet |
 
 There is also *Other* for everything else, and the combined policy for several insurances in one contract.
 
-## Pension plans
+## Pension plans and investments
 
 | Plan | What Coverstack works out |
 |---|---|
@@ -93,6 +96,9 @@ There is also *Other* for everything else, and the combined policy for several i
 | Riester | subsidies from income and children, with the new rules from 2027 if you want |
 | Rürup (Basisrente) | the highest tax saving per year with your marginal tax rate |
 | Company pension, private pension | employer contribution, guaranteed and expected values as stated by the provider |
+
+Savings plans, savings accounts and building society contracts have their own fields too, with a goal and the year you want to
+reach it.
 
 The possible growth uses the return you assume, before tax and inflation. It is a calculation aid, not a promise.
 
@@ -104,7 +110,7 @@ The possible growth uses the return you assume, before tax and inflation. It is 
 - **Two factors by default.** Authenticator app or your own [identity provider](docs/oidc.md), recovery key for emergencies.
 - **Sharing without a back door.** Keys are handed over with post-quantum hybrid encryption (ML-KEM-768 + X25519). Ending access changes the key.
 - **Few dependencies.** 4 direct Go modules, 7 npm packages in the browser. [Each one has a reason](docs/dependencies.md).
-- **No telemetry, no third-party requests.** The only outgoing connection is the one to your identity provider, if you set one up.
+- **No telemetry, no third-party requests.** The server only contacts your identity provider, if you set one up, and the push service of browsers with notifications switched on.
 
 The [security architecture](docs/security.md) explains the threat model and also what Coverstack *cannot* protect against.
 
@@ -156,6 +162,8 @@ Set these in `deploy/.env`. The two TLS files and an external database need an e
 | `CS_TRUSTED_PROXIES` | – | IPs or networks of your reverse proxy |
 | `CS_REQUIRE_MFA` | `true` | second factor for every account |
 | `CS_SESSION_IDLE` / `CS_SESSION_MAX` | `30m` / `12h` | end of a session without activity / at the latest |
+| `CS_SESSION_REMEMBER` | `168h` | how long "stay signed in on this device" lasts, `0` does not offer it |
+| `CS_PUSH` | `true` | notifications for users who switch them on |
 | `CS_TLS_CERT_FILE`, `CS_TLS_KEY_FILE` | – | TLS without a reverse proxy |
 | `CS_DATABASE_URL` | – | your own PostgreSQL 18 instead of the bundled one |
 | `CS_OIDC_…` | – | sign-in with your identity provider, see [docs/oidc.md](docs/oidc.md) |

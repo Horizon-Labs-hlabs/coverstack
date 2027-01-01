@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Landmark, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
-import { isOld, netWorth } from "../lib/accounts";
+import { isOld } from "../lib/accounts";
 import { ACCOUNT_TYPES, get, type Account, type Overview } from "../lib/api";
 import { cx, day, money, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
 import { useDelete, usePlace, useRecords, useSave } from "../lib/records";
-import { HistoryChart } from "../components/Charts";
+import { WealthChart } from "../components/WealthChart";
 import { AllStatements, StatementForm } from "../components/Statements";
 import { Badge, Button, Card, Check, DateInput, Empty, ErrorBox, Field, Modal, MoneyInput, PageHeader, Spinner, toast, useConfirm } from "../components/ui";
 
@@ -16,12 +17,15 @@ export function AccountsPage() {
   const [form, setForm] = useState<Account | null>(null);
   const [statement, setStatement] = useState<Account | null>(null);
   const [all, setAll] = useState(false);
+  const [sp, setSp] = useSearchParams();
+  const asked = sp.has("update") && !!q.data; // from the monthly reminder
+  useEffect(() => { if (asked) { setAll(true); setSp({}, { replace: true }); } }, [asked, setSp]);
   const estimate = useQuery({ queryKey: ["overview"], queryFn: () => get<Overview>("/overview"), enabled: !space }).data?.estimate;
   const confirm = useConfirm();
   const remove = useDelete("accounts", () => toast.ok(t("deleted")));
   if (q.isLoading) return <Spinner />;
   const rows = [...(q.data ?? [])].sort((a, b) => ACCOUNT_TYPES.indexOf(a.type as "other") - ACCOUNT_TYPES.indexOf(b.type as "other"));
-  const now = today(), worth = netWorth(rows);
+  const now = today();
   return (
     <>
       {!space && <PageHeader kicker={t("nav.money")} title={t("acc.title")}
@@ -30,7 +34,7 @@ export function AccountsPage() {
       <Card pad={false}>
         {rows.length === 0 ? <Empty icon={<Landmark size={32} />}>{t(space ? "con.empty" : "acc.empty")}</Empty> : (
           <div className="scroll-thin overflow-x-auto">
-            <table className="data">
+            <table className="data stack">
               <thead><tr><th>{t("name")}</th><th>{t("acc.asOf")}</th><th className="!text-right">{t("acc.balance")}</th><th><span className="sr-only">{t("edit")}</span></th></tr></thead>
               <tbody>
                 {rows.map((a) => (
@@ -44,15 +48,16 @@ export function AccountsPage() {
                     </td>
                   </tr>
                 ))}
-                <tr className="font-semibold"><td colSpan={2}>{t("acc.net")}</td><td className="num text-right">{money(rows.reduce((s, a) => s + a.balance_cents, 0))}</td><td /></tr>
+                <tr className="total font-semibold"><td colSpan={2}>{t("acc.net")}</td><td className="num text-right">{money(rows.reduce((s, a) => s + a.balance_cents, 0))}</td><td /></tr>
               </tbody>
             </table>
           </div>
         )}
       </Card>
-      {worth.length > 1 && <Card title={t("st.worth")} className="mt-5"><HistoryChart points={worth} label={t("acc.net")} /><p className="m-0 mt-2 text-[12.5px] text-fg-soft">{t("st.worthHint")}</p></Card>}
+      <WealthChart accounts={rows} className="mt-5" />
+      {rows.length > 0 && <p className="m-0 mt-3 text-[12.5px] text-fg-soft">{t("st.worthHint")}</p>}
       {statement && <StatementForm account={statement} estimate={estimate?.account_id === statement.id ? estimate.balance_cents : undefined} onClose={() => setStatement(null)} />}
-      {all && <AllStatements accounts={rows} onClose={() => setAll(false)} />}
+      {all && rows.length > 0 && <AllStatements accounts={rows} onClose={() => setAll(false)} />}
       {form && <AccountForm initial={form} onClose={() => setForm(null)} />}
       {confirm.node}
     </>

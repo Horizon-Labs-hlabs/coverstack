@@ -23,17 +23,18 @@ Coverstack beantwortet das, ohne dass du in Ordnern wühlst.
 
 ## Was es kann
 
-- **Versicherungen:** zwölf [Arten](#versicherungsarten) mit eigenen Feldern, dazu Leistungen, Selbstbeteiligung, Ansprechpartner, Schaden-Hotline und verschlüsselten Dokumenten.
+- **Versicherungen:** dreizehn [Arten](#versicherungsarten) mit eigenen Feldern, dazu Leistungen, Selbstbeteiligung, Ansprechpartner, Schaden-Hotline und verschlüsselten Dokumenten.
 - **Kombi-Verträge** mit mehreren Versicherungen. Ein Ansprechpartner, zum Beispiel dein Makler, gilt für beliebig viele Verträge.
 - **Ausnahmen:** Bonus fällt aus, weniger Gehalt wegen unbezahltem Urlaub? Trag es nur für diese Monate ein.
-- **Stände mit Verlauf:** Neuer Kontostand in Sekunden, dazu die Entwicklung deines Vermögens.
+- **Stände mit Verlauf:** Neuer Kontostand in Sekunden, dazu interaktive Grafiken mit Zuwachs und Abnahme, je Zeitraum und Konto.
 - **Dashboard:** Vermögen, Vorsorge und Absicherung auf einer Seite, im Vollbild und mit Details per Klick.
-- **[Altersvorsorge](#altersvorsorge):** Riester, Rürup, das neue Altersvorsorgedepot, Betriebsrente und private Rente.
+- **[Altersvorsorge](#altersvorsorge-und-geldanlage):** Riester, Rürup, das neue Altersvorsorgedepot, Betriebsrente und private Rente.
 - **Verweise auf Dokumente** in Paperless-ngx oder einem anderen Archiv.
 - **Kündigungsfristen:** Coverstack rechnet aus, bis wann du kündigen musst.
-- **Monatsplan:** Gehalt, feste Kosten und Sparraten mit ihrem Intervall eintragen, bis zu 36 Monate vorausschauen.
+- **Monatsplan:** Gehalt, feste Kosten und Sparraten mit ihrem Intervall eintragen, bis zu 36 Monate am Stück ansehen, voraus und zurück.
 - **Urlaub und Pläne** mit mehreren Zahlungen, jede in ihrem Monat.
 - **Konten und Anlagen** mit Nettovermögen und voraussichtlichem Kontostand.
+- **Fürs Handy gemacht:** als App auf den Home-Bildschirm legen, 7 Tage angemeldet bleiben und einmal im Monat an die Kontostände erinnern lassen.
 - **Haushalt:** gemeinsame Kosten und Budgets. In deinem Plan zählt nur dein Anteil, und Coverstack rechnet aus, wer wem was schuldet.
 - **Freigaben:** Lass andere einzelne Bereiche lesen, zum Beispiel nur Versicherungen oder nur Anlagen. Du kannst das jederzeit beenden.
 
@@ -53,20 +54,21 @@ Jede Art hat ihre eigenen Felder. Typische Leistungen fügst du mit einem Klick 
 | Art | Felder, zum Beispiel |
 |---|---|
 | Haftpflicht | Versicherungssumme, Tarif für Single, Paar oder Familie |
-| Hausrat, Wohngebäude | Versicherungssumme, Wohnfläche, Unterversicherungsverzicht |
-| Kfz | Haftpflicht, Teil- oder Vollkasko, SF-Klassen, Selbstbeteiligungen, Fahrleistung |
-| Berufsunfähigkeit | monatliche Rente, Laufzeit, jährliche Steigerungen, Grad für die Leistung |
-| Leben | Risikoleben, Kapitalleben oder Rentenversicherung, Summe im Todesfall, garantierte und voraussichtliche Auszahlung |
+| Hausrat, Wohngebäude | Versicherungssumme oder Wert 1914, Wohnfläche, Elementarschäden, grobe Fahrlässigkeit, Unterversicherungsverzicht |
+| Kfz | Haftpflicht, Teil- oder Vollkasko, SF-Klassen, Selbstbeteiligungen, Fahrleistung, wer fahren darf |
+| Berufsunfähigkeit | monatliche Rente, Versicherungs- und Leistungsdauer, jährliche Steigerungen, Karenzzeit, Bruttobeitrag |
+| Leben | Risikoleben, Kapitalleben oder Rentenversicherung, Summe im Todesfall, garantierte und voraussichtliche Auszahlung, Rückkaufswert, Bezugsrecht |
 | Kranken | gesetzlich, privat oder Zusatz, Erstattungen, Krankentagegeld, Zuschuss vom Arbeitgeber |
+| Pflegezusatz | Tagegeld, Kosten oder Rente, Betrag je Pflegegrad, Wartezeit, staatliche Förderung |
 | Zahnzusatz | Erstattung für Zahnersatz und Behandlung, Zahnreinigung, Höchstbetrag in den ersten Jahren |
 | Rechtsschutz | Versicherungssumme, Wartezeit |
 | Unfall | Grundsumme, Progression mit Auszahlung bei Vollinvalidität, Summe im Todesfall, Rente |
-| Reise | Versicherungssumme, höchste Reisedauer |
-| Tier | Versicherungssumme, Höchstbetrag pro Jahr, Erstattung |
+| Reise | Versicherungssumme, höchste Reisedauer, Region |
+| Tier | Tierhalterhaftpflicht, OP- oder Krankenvollschutz, Höchstbetrag pro Jahr, Erstattung und GOT-Satz |
 
 Dazu kommen „Sonstiges“ für alles andere und der Kombi-Vertrag für mehrere Versicherungen in einem Vertrag.
 
-## Altersvorsorge
+## Altersvorsorge und Geldanlage
 
 | Vertrag | Was Coverstack ausrechnet |
 |---|---|
@@ -75,6 +77,8 @@ Dazu kommen „Sonstiges“ für alles andere und der Kombi-Vertrag für mehrere
 | Rürup (Basisrente) | höchste Steuerersparnis im Jahr mit deinem Grenzsteuersatz |
 | Betriebsrente, private Rente | Zuschuss vom Arbeitgeber, garantierte und voraussichtliche Werte laut Anbieter |
 
+Auch ETF-Sparpläne, Rücklagen und Bausparverträge haben eigene Felder, mit Sparziel und Zieljahr.
+
 Die mögliche Entwicklung rechnet mit der Rendite, die du annimmst, vor Steuern und Inflation. Das ist eine Rechenhilfe, keine Zusage.
 
 ## Sicherheit zuerst
@@ -82,7 +86,7 @@ Die mögliche Entwicklung rechnet mit der Rendite, die du annimmst, vor Steuern 
 - Jeder Bereich hat seinen eigenen Schlüssel, geschützt durch dein Passwort. Nur wer Zugriff hat, kann ihn öffnen. In der Datenbank steht kein Vertrag und kein Betrag im Klartext.
 - Admins laden ein, sperren und löschen. Deine Daten sehen sie nicht.
 - Zwei-Faktor-Anmeldung ist Pflicht, per App oder über deinen [Identity Provider](docs/oidc.md) (OIDC). Für den Notfall gibt es einen Wiederherstellungsschlüssel.
-- Keine Telemetrie, keine Verbindungen nach außen außer zu deinem Identity Provider, wenige und geprüfte Abhängigkeiten.
+- Keine Telemetrie, keine Verbindungen nach außen außer zu deinem Identity Provider und zu den Mitteilungsdiensten der Browser, auf denen Mitteilungen eingeschaltet sind, wenige und geprüfte Abhängigkeiten.
 
 Was Coverstack **nicht** leisten kann, steht ebenfalls in der [Sicherheitsarchitektur](docs/security.md).
 

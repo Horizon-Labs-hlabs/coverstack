@@ -30,13 +30,13 @@ export function UsersPage() {
       <ErrorBox error={users.error} />
       <Card pad={false} className="mb-5">
         <div className="scroll-thin overflow-x-auto">
-          <table className="data">
+          <table className="data stack wrap">
             <thead><tr><th>{t("login.username")}</th><th>{t("usr.role")}</th><th>{t("usr.totp")}</th><th>{t("usr.lastLogin")}</th><th /></tr></thead>
             <tbody>{users.data?.map((u) => (
               <tr key={u.id}>
                 <td className="font-medium">{u.username} {u.id === me.id && <Badge>{t("usr.you")}</Badge>} {u.disabled && <Badge tone="crit">{t("usr.disabled")}</Badge>}</td>
                 <td>{t(`usr.${u.role}`)}</td><td>{u.oidc_linked ? <Badge tone="brand">SSO</Badge> : u.totp_enabled ? <Badge tone="brand">{t("yes")}</Badge> : <Badge tone="warn">{t("no")}</Badge>}</td><td className="num">{u.last_login_at ? dateTime(u.last_login_at) : t("usr.never")}</td>
-                <td className="whitespace-nowrap text-right">{u.id !== me.id && <>
+                <td className="whitespace-nowrap text-right max-sm:-ml-2.5 max-sm:!whitespace-normal max-sm:text-left">{u.id !== me.id && <>
                   <Button size="sm" variant="ghost" onClick={() => change.mutate({ ...u, role: u.role === "admin" ? "user" : "admin" })}>{t(u.role === "admin" ? "usr.makeUser" : "usr.makeAdmin")}</Button>
                   <Button size="sm" variant="ghost" onClick={() => change.mutate({ ...u, disabled: !u.disabled })}>{t(u.disabled ? "usr.enable" : "usr.disable")}</Button>
                   <Button size="sm" variant="ghost" aria-label={`${t("delete")}: ${u.username}`} icon={<Trash2 size={14} />} onClick={async () => { if (await confirm.ask(t("usr.delete", { name: u.username }))) remove.mutate("/users/" + u.id); }} />

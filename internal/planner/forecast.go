@@ -44,6 +44,7 @@ type Month struct {
 	Plan      int64     `json:"plan"`
 	Net       int64     `json:"net"`
 	Balance   *int64    `json:"balance"` // expected at the end of the month; null without liquid accounts
+	Actual    bool      `json:"actual"`  // the balance comes from the statements
 	Bookings  []Booking `json:"bookings"`
 }
 
@@ -108,7 +109,8 @@ func Bookings(contracts []Contract, plans []Plan, from, to Date) []Booking {
 // Forecast computes n months starting with the month of from.
 //
 // The balance starts from the liquid accounts. Every booking after the day the
-// paying account was last known is added.
+// paying account was last known is added. Months before that day show what was
+// entered at the time, if anything was.
 func Forecast(l *Ledger, accounts []Account, from Date, n int) []Month {
 	from = from.FirstOfMonth()
 	var balance int64
@@ -156,10 +158,36 @@ func Forecast(l *Ledger, accounts []Account, from Date, n int) []Month {
 		if !anchor.IsZero() && !anchor.After(end) {
 			v := balance
 			m.Balance = &v
+		} else {
+			m.Balance = entered(accounts, start, end)
+			m.Actual = m.Balance != nil
 		}
 		out = append(out, m)
 	}
 	return out
+}
+
+// entered adds up the liquid accounts at the end of a past month. Nil if none
+// of them has a statement in that month: an older one says too little.
+func entered(accounts []Account, start, end Date) *int64 {
+	var sum int64
+	known := false
+	for _, a := range accounts {
+		if !a.Liquid {
+			continue
+		}
+		for _, s := range slices.Backward(a.History) {
+			if !s.Date.After(end) {
+				sum += s.BalanceCents
+				known = known || !s.Date.Before(start)
+				break
+			}
+		}
+	}
+	if !known {
+		return nil
+	}
+	return &sum
 }
 
 // paying is the account all payments go through: the only liquid checking

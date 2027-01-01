@@ -76,6 +76,10 @@ spec:
               value: {{ .Values.config.sessionIdle | quote }}
             - name: CS_SESSION_MAX
               value: {{ .Values.config.sessionMax | quote }}
+            - name: CS_SESSION_REMEMBER
+              value: {{ .Values.config.sessionRemember | quote }}
+            - name: CS_PUSH
+              value: {{ .Values.config.push | quote }}
             {{- if $oidc.issuer }}
             - name: CS_OIDC_ISSUER
               value: {{ $oidc.issuer | quote }}

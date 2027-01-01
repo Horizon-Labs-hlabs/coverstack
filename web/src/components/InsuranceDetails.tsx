@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type { Benefits, Contract, Coverage, Details } from "../lib/api";
 import { limitText, money, percent, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
-import { detailsOf, fullDisability, policies, projection, type Detail } from "../lib/insurance";
+import { detailKey, detailsOf, fullDisability, policies, projection, type Detail } from "../lib/insurance";
 import { Button, Card, Check, Field, KV, MoneyInput } from "./ui";
 
 const label = (key: string) => tx("d." + key);
@@ -15,7 +15,7 @@ export function DetailFields({ category, value, onChange }: { category: string; 
     const v = value[key], put = (x: number | string) => onChange({ ...value, [key]: x });
     if (typeof type === "object") return <select className="input" value={v ?? ""} onChange={(e) => put(e.target.value)}><option value="">–</option>{type.map((o) => <option key={o} value={o}>{tx(`o.${key}.${o}`)}</option>)}</select>;
     if (type === "amount" || type === "percent") return <MoneyInput value={Number(v ?? 0)} unit={type === "percent" ? "%" : "€"} onChange={put} />;
-    if (type === "text") return <input className="input" maxLength={20} value={v ?? ""} onChange={(e) => put(e.target.value)} />;
+    if (type === "text" || type === "long") return <input className="input" maxLength={type === "text" ? 20 : 120} value={v ?? ""} onChange={(e) => put(e.target.value)} />;
     if (type === "yes") return null;
     return <input type="number" step={1} min={type === "year" ? 1900 : 0} max={LIMITS[type]} className="input" value={v || ""} onChange={(e) => put(Number(e.target.value))} />;
   };
@@ -57,7 +57,7 @@ const show = ({ key, type }: Detail, v: number | string) =>
 export function DetailList({ c }: { c: Contract }) {
   const d = c.details ?? {}, full = fullDisability(d);
   return <>
-    {detailsOf(c.category, d).filter(({ key }) => d[key]).map((x) => <KV key={x.key} label={label(x.key)}>{show(x, d[x.key])}</KV>)}
+    {detailsOf(detailKey(c), d).filter(({ key }) => d[key]).map((x) => <KV key={x.key} label={label(x.key)}>{show(x, d[x.key])}</KV>)}
     {c.category === "accident" && full > 0 && <KV label={t("d.full")}><b>{money(full)}</b></KV>}
   </>;
 }

@@ -53,7 +53,7 @@ export const del = (p: string) => api<void>(p, { method: "DELETE" });
 
 export interface Me {
   id: string; username: string; role: "admin" | "user"; totp_enabled: boolean; must_enroll: boolean;
-  mfa_pending: boolean; version: string; idle_seconds: number; oidc_linked: boolean; oidc_session: boolean; oidc_name: string;
+  mfa_pending: boolean; version: string; /** 0: no limit on this device */ idle_seconds: number; oidc_linked: boolean; oidc_session: boolean; oidc_name: string;
 }
 
 export type Kind = "insurance" | "expense" | "income" | "saving";
@@ -81,7 +81,7 @@ export interface Account {
 }
 export interface Booking { date: string; name: string; kind: Kind | "plan"; category: string; ref_id: string; amount_cents: number; usual_cents?: number; note?: string; space_id: string; space: string }
 export interface Month {
-  month: string; income: number; insurance: number; expense: number; saving: number; plan: number; net: number; balance: number | null; bookings: Booking[];
+  month: string; income: number; insurance: number; expense: number; saving: number; plan: number; net: number; balance: number | null; /** the balance was entered, not worked out */ actual: boolean; bookings: Booking[];
 }
 export interface Deadline { ref_id: string; name: string; provider: string; kind: Kind; cancel_by: string; term_end: string; space_id: string }
 export interface Overview {
@@ -102,7 +102,7 @@ export interface SharedMonth {
 export interface Doc { id: string; name: string; type: string; size: number; created_at: string }
 
 export const CATEGORIES: Record<Kind, readonly string[]> = {
-  insurance: ["combi", "liability", "household", "building", "car", "disability", "life", "health", "dental", "legal", "accident", "travel", "pet", "other"],
+  insurance: ["combi", "liability", "household", "building", "car", "disability", "life", "health", "care", "dental", "legal", "accident", "travel", "pet", "other"],
   expense: ["housing", "energy", "telecom", "mobility", "living", "streaming", "membership", "loan", "childcare", "tax", "other"],
   income: ["salary", "bonus", "benefits", "pension", "rental", "other"],
   saving: ["etf", "savings", "retirement", "building_society", "other"],

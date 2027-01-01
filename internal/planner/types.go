@@ -79,7 +79,7 @@ const Combi = "combi"
 const Retirement = "retirement"
 
 var Categories = map[string][]string{
-	Insurance: {Combi, "liability", "household", "building", "car", "disability", "life", "health", "dental", "legal", "accident", "travel", "pet", "other"},
+	Insurance: {Combi, "liability", "household", "building", "car", "disability", "life", "health", "care", "dental", "legal", "accident", "travel", "pet", "other"},
 	Expense:   {"housing", "energy", "telecom", "mobility", "living", "streaming", "membership", "loan", "childcare", "tax", "other"},
 	Income:    {"salary", "bonus", "benefits", "pension", "rental", "other"},
 	Saving:    {"etf", "savings", Retirement, "building_society", "other"},

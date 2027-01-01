@@ -66,7 +66,7 @@ func newEnv(t *testing.T, mfa bool) *env {
 	}
 	keys, _ := vault.NewKeyring(vault.Random(32))
 	e := &env{t: t, pool: pool, now: time.Now()}
-	e.srv = New(&config.Config{SessionIdle: time.Hour, SessionMax: 24 * time.Hour, RequireMFA: mfa}, pool, keys,
+	e.srv = New(&config.Config{SessionIdle: time.Hour, SessionMax: 24 * time.Hour, SessionRemember: 7 * 24 * time.Hour, Push: true, RequireMFA: mfa}, pool, keys,
 		fstest.MapFS{"index.html": {Data: []byte("<!doctype html>app")}}, "test")
 	e.srv.now = func() time.Time { return e.now }
 	// Rate limits have their own test; here they would only get in the way.
@@ -175,7 +175,7 @@ func TestDBNothingInPlaintext(t *testing.T) {
 	anna.raw("POST", "/api/contracts/"+id+"/documents", []byte("%PDF-1.7 Geheimer Vertragstext"), map[string]string{"Content-Type": "application/octet-stream", "X-Filename": "Police%202027.pdf"})
 
 	var dump strings.Builder
-	for _, table := range []string{"users", "sessions", "records", "documents", "audit_log", "invites", "spaces", "space_members"} {
+	for _, table := range []string{"users", "sessions", "records", "documents", "audit_log", "invites", "spaces", "space_members", "push_devices", "reminders"} {
 		rows, err := e.pool.Query(context.Background(), `SELECT to_jsonb(t)::text FROM `+table+` t`)
 		if err != nil {
 			t.Fatal(err)
@@ -195,8 +195,8 @@ func TestDBNothingInPlaintext(t *testing.T) {
 	}
 	// bytea shows up as hex, where "5988" is nothing but noise: there only the
 	// hex form of the text counts.
-	// The digits of random ids and of the time of day are noise as well.
-	plain := regexp.MustCompile(`\\\\x[0-9a-f]*|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|t\d\d:\d\d:\d\d(\.\d+)?`).ReplaceAllString(hay, "")
+	// The digits of random ids and of timestamps are noise as well.
+	plain := regexp.MustCompile(`\\\\x[0-9a-f]*|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d\d-\d\dt\d\d:\d\d:\d\d(\.\d+)?`).ReplaceAllString(hay, "")
 	for _, secret := range []string{"haftpflicht", "Musterversicherung", "VS-4711", "Erika", "5988", "2027-01-01", "Haushaltskonto", "DE8937", "123456",
 		"Gardasee", "98765", "Villa", "Kunterbunt", "Wocheneinkauf", "76543", "Bauernmarkt", "43219", "Geheimer", "Police", pass, recovery, strings.ReplaceAll(recovery, "-", "")} {
 		if strings.Contains(plain, strings.ToLower(secret)) || strings.Contains(hay, fmt.Sprintf("%x", secret)) {
@@ -281,7 +281,7 @@ func TestDBAccessMatrix(t *testing.T) {
 	anna, _ := e.firstAdmin()
 	ben, anon := e.invited(anna, "ben", "user"), e.client()
 	const id = "/0190b1c2-0000-7000-8000-000000000000"
-	userRoutes := []string{"POST /api/me/password", "POST /api/me/recovery-key", "POST /api/me/totp/setup", "POST /api/me/totp/enable", "POST /api/me/totp/disable",
+	userRoutes := []string{"GET /api/me/reminder", "PUT /api/me/reminder", "POST /api/me/push", "POST /api/me/push/remove", "POST /api/me/push/test", "POST /api/me/password", "POST /api/me/recovery-key", "POST /api/me/totp/setup", "POST /api/me/totp/enable", "POST /api/me/totp/disable",
 		"GET /api/me/sessions", "POST /api/me/sessions/revoke", "GET /api/me/activity", "POST /api/me/delete", "POST /api/export", "GET /api/overview", "GET /api/forecast",
 		"GET /api/contracts", "POST /api/contracts", "PUT /api/contracts" + id, "DELETE /api/contracts" + id, "GET /api/plans", "POST /api/plans", "PUT /api/plans" + id, "DELETE /api/plans" + id,
 		"GET /api/accounts", "POST /api/accounts", "PUT /api/accounts" + id, "DELETE /api/accounts" + id,

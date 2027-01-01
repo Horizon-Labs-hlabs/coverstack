@@ -19,7 +19,7 @@ import (
 func (s *Server) authConfig(w http.ResponseWriter, _ *http.Request) error {
 	s.setupMu.Lock()
 	defer s.setupMu.Unlock()
-	out := map[string]any{"setup_required": s.setupToken != "" && s.now().Before(s.setupExpires), "oidc": ""}
+	out := map[string]any{"setup_required": s.setupToken != "" && s.now().Before(s.setupExpires), "oidc": "", "remember_days": int((s.cfg.SessionRemember + 24*time.Hour - 1) / (24 * time.Hour))}
 	if s.oidc != nil {
 		out["oidc"] = s.cfg.OIDC.Name
 	}
@@ -48,6 +48,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 		Username string `json:"username"`
 		Password string `json:"password"`
 		OIDC     bool   `json:"oidc"`
+		Remember bool   `json:"remember"`
 	}
 	if err := decode(r, &in); err != nil {
 		return err
@@ -131,7 +132,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	audit.Log(ctx, tx, audit.Actor{UserID: id, Username: in.Username, IP: clientIPFrom(r)}, "account.created", role)
-	if err := s.createSession(ctx, tx, w, r, id, dek, st); err != nil {
+	if err := s.createSession(ctx, tx, w, r, id, dek, st, in.Remember); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -220,6 +221,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		Remember bool   `json:"remember"`
 	}
 	if err := decode(r, &in); err != nil {
 		return err
@@ -240,7 +242,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		// The password alone would be a way around the identity provider.
 		return errOIDCRequired
 	}
-	if err := s.createSession(ctx, s.db, w, r, a.id, a.dek, afterPassword(a.totp)); err != nil {
+	if err := s.createSession(ctx, s.db, w, r, a.id, a.dek, afterPassword(a.totp), in.Remember); err != nil {
 		return err
 	}
 	if !a.totp {
@@ -286,7 +288,7 @@ func (s *Server) loginTOTP(w http.ResponseWriter, r *http.Request) error {
 		}
 		return err
 	}
-	if err := s.createSession(ctx, s.db, w, r, p.UserID, p.dek, signedIn); err != nil {
+	if err := s.createSession(ctx, s.db, w, r, p.UserID, p.dek, signedIn, p.Remember); err != nil {
 		return err
 	}
 	s.loggedIn(ctx, actor(r))
@@ -338,6 +340,7 @@ func (s *Server) recoverAccount(w http.ResponseWriter, r *http.Request) error {
 		Username    string `json:"username"`
 		RecoveryKey string `json:"recovery_key"`
 		Password    string `json:"password"`
+		Remember    bool   `json:"remember"`
 	}
 	if err := decode(r, &in); err != nil {
 		return err
@@ -386,7 +389,7 @@ func (s *Server) recoverAccount(w http.ResponseWriter, r *http.Request) error {
 		if linked && !totp {
 			return nil // the new password is set; signing in goes through the provider
 		}
-		return s.createSession(ctx, tx, w, r, id, dek, afterPassword(totp))
+		return s.createSession(ctx, tx, w, r, id, dek, afterPassword(totp), in.Remember)
 	}); err != nil {
 		return err
 	}
@@ -431,6 +434,9 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) error {
 		out["id"], out["username"], out["role"] = p.UserID, p.Username, p.Role
 		out["totp_enabled"], out["must_enroll"], out["version"] = p.TOTPEnabled, p.MustEnroll, s.version
 		out["idle_seconds"] = int(s.cfg.SessionIdle / time.Second)
+		if p.Remember {
+			out["idle_seconds"] = 0 // no limit
+		}
 		out["oidc_linked"], out["oidc_session"], out["oidc_name"] = p.OIDCLinked, p.OIDC, ""
 		if s.oidc != nil {
 			out["oidc_name"] = s.cfg.OIDC.Name

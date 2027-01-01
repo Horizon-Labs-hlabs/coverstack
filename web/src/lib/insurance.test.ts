@@ -16,6 +16,9 @@ test("disability: premium, pension and payout grow as agreed", () => {
     { year: 2028, premium: 5500, pension: 105000, total: 1260000 },
   ]);
   expect(p.paid).toBe(60000 + 66000);
+  expect(projection(make("disability", { pension: 100000, until_year: 2028, deferral_months: 6 }), 2027)!.rows[0].total).toBe(600000);
+  // insured for two years, paid for four
+  expect(projection(make("disability", { pension: 100000, until_year: 2029, pays_until_year: 2031 }), 2027)!.rows.map((r) => r.total)).toEqual([4800000, 3600000]);
   expect(projection(make("disability", { pension: 100000, until_year: 2027 }), 2027)).toBeNull();
   expect(projection(make("liability", { sum: 1 }), 2027)).toBeNull();
   expect(projection(make("disability", null), 2027)).toBeNull();
@@ -25,6 +28,9 @@ test("only values that fit the category are kept", () => {
   expect(cleanDetails(make("liability", { sum: 5, pension: 7 }))).toEqual({ sum: 5 });
   expect(cleanDetails(make("car", { car_cover: "partial", deductible_partial: 15000, deductible_full: 30000, mileage: 0 }))).toEqual({ car_cover: "partial", deductible_partial: 15000 });
   expect(cleanContract({ ...make("other", { sum: 1 }), kind: "expense" }).details).toEqual({});
+  expect(cleanContract({ ...make("other", { sum: 1, goal: 5 }), kind: "saving" }).details).toEqual({ goal: 5 });
+  expect(cleanDetails(make("pet", { sum: 5, share: 8000 }))).toEqual({ sum: 5, share: 8000 }); // entered before there was a type
+  expect(cleanDetails(make("pet", { pet_type: "surgery", sum: 5, share: 8000 }))).toEqual({ pet_type: "surgery", share: 8000 });
   expect(detailsOf("health", { health_type: "public" }).map((x) => x.key)).toEqual(["health_type", "extra_rate", "employer_share", "sick_pay", "sick_pay_from"]);
 });
 

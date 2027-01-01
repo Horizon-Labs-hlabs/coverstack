@@ -73,7 +73,7 @@ export function SharingPage() {
                 <span className="min-w-[150px] flex-1 font-medium">{t(`area.${s.area as Area}`)}</span>
                 {readers.length === 0 ? <span className="text-[13px] text-fg-soft">{t("sh.onlyYou")}</span> : readers.map((m) => (
                   <Badge key={m.user_id} tone="brand"><Eye size={12} /> {m.username}
-                    <button type="button" className="rounded p-0.5 hover:bg-brand/20" aria-label={`${t("sh.revoke")}: ${m.username}, ${t(`area.${s.area as Area}`)}`}
+                    <button type="button" className="rounded p-0.5 hover:bg-brand/20 max-lg:-my-1 max-lg:-mr-1.5 max-lg:p-2" aria-label={`${t("sh.revoke")}: ${m.username}, ${t(`area.${s.area as Area}`)}`}
                       onClick={async () => { if (await confirm.ask(t("sh.revokeAsk", { name: m.username, area: t(`area.${s.area as Area}`) }), t("sh.revoke"))) remove.mutate({ space: s.id, user: m.user_id }); }}><X size={12} /></button></Badge>
                 ))}
               </div>

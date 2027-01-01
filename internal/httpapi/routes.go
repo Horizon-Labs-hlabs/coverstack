@@ -47,6 +47,11 @@ func (s *Server) routes(mux *http.ServeMux) {
 	h("POST /api/me/delete", user, s.deleteAccount)
 	h("POST /api/me/oidc/link", user, s.oidcLink)
 	h("POST /api/me/oidc/unlink", user, s.oidcUnlink)
+	h("GET /api/me/reminder", user, s.getReminder)
+	h("PUT /api/me/reminder", user, s.putReminder)
+	h("POST /api/me/push", user, s.addDevice)
+	h("POST /api/me/push/remove", user, s.removeDevice)
+	h("POST /api/me/push/test", user, s.testPush)
 	h("POST /api/export", user, s.export)
 
 	// finances

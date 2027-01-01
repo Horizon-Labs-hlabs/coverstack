@@ -40,6 +40,7 @@ test("value until the payout starts", () => {
   // no child allowance after the last year with child benefit
   expect(growth(plan({ pension_type: "depot", start_year: 2029, children: 1, children_until: 2027 }), "2026-12-19")!.map((r) => r.extra)).toEqual([0, 69000, 108000]);
   expect(growth(plan({ pension_type: "company", start_year: 2028, employer_share: 2000 }), "2026-12-19")!.at(-1)!.extra).toBe(24000);
+  expect(growth(plan({ goal_year: 2028, balance: 100000, interest: 1000, employer_share: 1000 }, { category: "etf" }), "2026-12-19")!.at(-1)).toEqual({ year: 2027, paid: 120000, extra: 12000, value: 110000 + 126000 + 12000 });
   expect(growth(plan({ pension_type: "depot" }), "2026-12-19")).toBeNull();
   expect(growth(plan({ pension_type: "depot", start_year: 2026 }), "2026-12-19")).toBeNull();
 });

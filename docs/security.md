@@ -9,7 +9,7 @@ This page says what Coverstack protects, how, and where the protection ends.
 - Sharing hands over the key of one area, sealed for one person. Nothing else opens with it.
 - A stolen database, a stolen backup or a curious admin cannot read a vault.
 - Two-factor sign-in is mandatory by default.
-- There is no telemetry. The only outgoing connection is the one to your identity provider, if you configure one. Coverstack never asks for bank credentials and never connects to a bank.
+- There is no telemetry. The server connects to nobody except your identity provider, if you configure one, and the push service of a browser on which somebody switched on notifications. Coverstack never asks for bank credentials and never connects to a bank.
 
 ## Threat model
 
@@ -22,7 +22,7 @@ This page says what Coverstack protects, how, and where the protection ends.
 | read access you gave | Reads that area, nothing else, and cannot change it. Can keep copies of what was visible. |
 | a password, but not the second factor | Cannot sign in. |
 | full control of the **running** server | Can read the vaults of people who sign in while it lasts: the server decrypts in memory. No server-side encryption prevents this. Run Coverstack on a host you trust. |
-| an unlocked browser | Sees what you see, until the session ends (30 minutes without activity, 12 hours at most). |
+| an unlocked browser | Sees what you see, until the session ends (30 minutes without activity, 12 hours at most; 7 days on a device where you chose to stay signed in). |
 
 ## Encryption
 
@@ -42,6 +42,9 @@ session token ──────────► wraps ─┘                    
   so it cannot be moved to another area or record. Records are padded to multiples of 512 bytes.
 - **Sessions:** the browser holds a random 256-bit token. The server stores its hash, and the data key wrapped with a key
   derived from the token. This copy is deleted at sign-out, or a few minutes after the session has expired.
+- **Staying signed in** is a choice at every sign-in, and preselected on phones. Such a session ends 7 days after the sign-in, whether it is
+  used or not, and has no limit without activity. Use it only on your own device with a screen lock. You see and end
+  all sessions in your profile. `CS_SESSION_REMEMBER` changes the time, `0` removes the choice.
 - **Second factor:** the TOTP seed is encrypted with the server key. Used codes are rejected. The second factor protects the
   sign-in; it is not part of the encryption.
 
@@ -72,6 +75,19 @@ Who shares which area with whom, who belongs to which household, the ID at the i
 record its kind, approximate size and timestamps. Someone with the database can see that a user has 14 contracts and 2
 accounts. Not which, with whom or for how much.
 
+Also readable: who wants the monthly reminder, on which day and in which time zone, and how many devices get it.
+
+## Notifications
+
+They are off until a user switches them on for a device. `CS_PUSH=false` removes them for everybody.
+
+- The text is always the same: a reminder to update the balances. It contains no name, no amount and no account.
+- It is encrypted for the browser (RFC 8291). The push service of Google, Mozilla, Apple or Microsoft cannot read it, but
+  sees the address of your server and when it sends something.
+- The address of a device is stored encrypted with the server key, not with the user's key, because reminders go out while
+  nobody is signed in. With it, somebody can at most send a notification, and only together with the server key.
+- The server sends only to hosts of these four services, so a made-up address cannot reach your internal network.
+
 ## Access
 
 - All queries are limited to the areas of the signed-in user and those shared with them. Tests check every route against other users, missing sessions and missing roles.
@@ -86,8 +102,9 @@ accounts. Not which, with whom or for how much.
 
 ## Browser
 
-Content Security Policy `default-src 'none'` without inline code, Trusted Types enforced with no policy allowed, no
-third-party requests, fonts and icons are built in. API answers are not cached. An idle browser signs itself out.
+Content Security Policy `default-src 'none'` without inline code, Trusted Types enforced with a single policy that
+lets only the service worker `/sw.js` through, no third-party requests, fonts and icons are built in. API answers are not cached. An idle browser signs itself out, unless you chose to
+stay signed in. The service worker only shows notifications. It stores nothing and does not see your requests.
 Uploads are limited to PDF, PNG and JPEG (checked by content), and are always served as downloads in a sandbox.
 
 ## Operation

@@ -5,10 +5,11 @@ import { api, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { dateTime } from "../lib/format";
 import { t, tx } from "../lib/i18n";
+import { Reminder } from "../components/Reminder";
 import { RecoveryKey } from "../components/RecoveryKey";
 import { Badge, Button, Card, CopyButton, ErrorBox, Field, Modal, PageHeader, toast } from "../components/ui";
 
-interface Session { ip: string; user_agent: string; created_at: string; last_seen_at: string; current: boolean }
+interface Session { ip: string; user_agent: string; created_at: string; last_seen_at: string; current: boolean; remember: boolean; expires_at: string }
 interface Event { at: string; ip: string; action: string; detail: string }
 interface Setup { secret: string; uri: string; qr: string[] }
 
@@ -27,7 +28,7 @@ export function ProfilePage() {
       {me.must_enroll && <div role="status" className="mb-5 rounded-lg border border-brand/40 bg-brand/10 px-4 py-3 font-medium">{t("me.enroll")}</div>}
       {me.must_enroll ? <div className="max-w-[560px]"><Totp /></div> : (
         <div className="grid items-start gap-5 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-5"><Totp />{(me.oidc_name || me.oidc_linked) && <Sso />}<Password /><Recovery /><Export /><Delete /></div>
+          <div className="flex min-w-0 flex-col gap-5"><Reminder /><Totp />{(me.oidc_name || me.oidc_linked) && <Sso />}<Password /><Recovery /><Export /><Delete /></div>
           <div className="flex min-w-0 flex-col gap-5"><Sessions /><Activity /></div>
         </div>
       )}
@@ -55,7 +56,7 @@ function Totp() {
   return (
     <Card title={t("me.totp")}>
       {me?.totp_enabled ? (
-        <div className="flex items-center justify-between gap-3"><span><Badge tone="brand">✓</Badge> {t("me.totpOn")}</span><Button size="sm" onClick={() => setOff(true)}>{t("me.totpDisable")}</Button></div>
+        <div className="flex items-center justify-between gap-3"><span><Badge tone="brand">✓</Badge> {t("me.totpOn")}</span><Button size="sm" className="shrink-0" onClick={() => setOff(true)}>{t("me.totpDisable")}</Button></div>
       ) : !setup ? (
         <div className="flex items-center justify-between gap-3"><span className="text-fg-soft">{t(me?.oidc_session ? "me.totpSso" : "me.totpOff")}</span><Button variant={me?.oidc_session ? "secondary" : "primary"} loading={start.isPending} onClick={() => start.mutate()}>{t("me.totpStart")}</Button></div>
       ) : (
@@ -157,7 +158,7 @@ function Sessions() {
   const m = useMutation({ mutationFn: () => post("/me/sessions/revoke"), onSuccess: () => q.refetch(), onError: toast.err });
   return (
     <Card title={t("me.sessions")} pad={false} actions={(q.data?.length ?? 0) > 1 && <Button size="sm" loading={m.isPending} onClick={() => m.mutate()}>{t("me.revoke")}</Button>}>
-      {q.data?.map((s, i) => <div key={i} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 last:border-0"><span>{device(s.user_agent)}<span className="block text-[12px] text-fg-soft">{s.ip} · {t("me.lastSeen", { date: dateTime(s.last_seen_at) })}</span></span>{s.current && <Badge tone="brand">{t("me.thisDevice")}</Badge>}</div>)}
+      {q.data?.map((s, i) => <div key={i} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 last:border-0"><span>{device(s.user_agent)}<span className="block text-[12px] text-fg-soft">{s.ip} · {t("me.lastSeen", { date: dateTime(s.last_seen_at) })}{s.remember && ` · ${t("me.until", { date: dateTime(s.expires_at) })}`}</span></span>{s.current && <Badge tone="brand">{t("me.thisDevice")}</Badge>}</div>)}
     </Card>
   );
 }

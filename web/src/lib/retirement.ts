@@ -1,4 +1,4 @@
-// State subsidies for pension plans and what a plan may be worth in the end. All amounts in cents.
+// State subsidies for pension plans and what an investment may be worth in the end. All amounts in cents.
 // Riester: sections 84 to 86 and 10a EStG. From 2027: Altersvorsorgereformgesetz, BGBl. 2026 I Nr. 156.
 import type { Contract, Details } from "./api";
 import { perYear } from "./format";
@@ -32,25 +32,25 @@ export function subsidy(d: Details, own: number, year: number): Subsidy | null {
 export interface GrowthRow { year: number; paid: number; extra: number; value: number }
 
 /**
- * Value at the end of each year until the payout starts: from today on, with the
+ * Value at the end of each year until the payout starts or the goal is due: from today on, with the
  * return the user expects. Payments earn half a year of it on average; allowances
  * and the employer's share count without any in the year they belong to.
  */
 export function growth(c: Contract, today: string): GrowthRow[] | null {
   const d = c.details ?? {}, n = (k: string) => Number(d[k] ?? 0);
   const month = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
-  const thisYear = Number(today.slice(0, 4)), years = n("start_year") - thisYear;
+  const thisYear = Number(today.slice(0, 4)), years = (n("start_year") || n("goal_year") || n("allotment_year")) - thisYear;
   const base = c.interval ? perYear(c) : 0;
   if (years < 1 || years > 100 || (!base && !n("balance"))) return null;
   const now = month(today) + 1, from = Math.max(now, c.first_due ? month(c.first_due) : 0), to = c.end_date ? month(c.end_date) + 1 : Infinity;
-  const rate = n("return") / 10_000, rise = 1 + n("premium_growth") / 10_000;
+  const rate = (n("return") || n("interest")) / 10_000, rise = 1 + n("premium_growth") / 10_000;
   let paid = 0, extra = 0, value = n("balance");
   return Array.from({ length: years }, (_, i) => {
     const year = thisYear + i, end = (year + 1) * 12;
     const months = Math.max(0, Math.min(end, to) - Math.max(year * 12, from));
     const own = base * rise ** Math.max(0, year - Math.floor(from / 12)), share = months / 12;
     const s = subsidy(d.children_until && year > n("children_until") ? { ...d, children: 0 } : d, own, year);
-    const more = ((s ? s.basic + s.children : 0) + (d.pension_type === "company" ? n("employer_share") * 12 : 0)) * share;
+    const more = ((s ? s.basic + s.children : 0) + (c.category !== "retirement" || d.pension_type === "company" ? n("employer_share") * 12 : 0)) * share;
     value = value * (1 + rate) ** ((end - Math.max(year * 12, now)) / 12) + own * share * (1 + (rate * share) / 2) + more;
     paid += own * share;
     extra += more;

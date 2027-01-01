@@ -6,6 +6,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
+### Added
+- **Made for phones:** tab bar at the bottom, dialogs that rise from the bottom edge, rows instead of wide tables and larger
+  buttons. Coverstack can be added to the home screen as an app.
+- **Stay signed in for 7 days** on your own device. A choice at the sign-in, preselected on phones. `CS_SESSION_REMEMBER` sets the
+  time, `0` removes the choice.
+- **Monthly reminder** to update your balances, as a notification on the day you choose in your profile. It contains no
+  names and no amounts. On iPhone and iPad it needs the app on the home screen. `CS_PUSH=false` switches notifications off.
+- **Net worth you can explore:** choose the period and the accounts, see the value and every account on each day, and growth and
+  decline per month. Newly entered accounts do not count as growth.
+- **Look back in the monthly plan:** page through earlier and later periods, with the balances you entered at the time.
+- **Long-term care insurance** as a new type.
+- **Fields for savings plans, savings accounts and building society contracts** with goal, target year and possible growth.
+- More fields for existing types: natural hazards, 1914 value, gross negligence, insured and paid until, gross premium, deferral
+  period, surrender value, beneficiary, annuity factor, type of company pension, kind of pet insurance and others.
+
+### Changed
+- Disability insurance: the payout counts until the pension ends, which can be later than the insurance.
+- Hints where contributions are already taken from the net salary, so that they do not count twice.
+- Helm chart: notifications open port 443 for outgoing connections (`networkPolicy.pushEgress`). Set `config.push: false` to
+  keep it closed.
+- After signing in you return to the page you wanted to open.
+
 ## [0.1.7] - 2026-12-25
 
 ### Security

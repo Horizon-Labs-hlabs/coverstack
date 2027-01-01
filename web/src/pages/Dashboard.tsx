@@ -39,7 +39,7 @@ export function DashboardPage() {
       )}
       {!empty && (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-5 grid gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label={t("dash.left")} value={money(left, true)} sub={t("dash.leftSub")} tone={left < 0 ? "crit" : undefined} />
             <Stat label={t("dash.out")} value={money(Math.round(sum(spent) / 12), true)} sub={t("dash.outSub")} />
             <Stat label={t("dash.insurance")} value={money(sum((m) => m.insurance), true)} sub={t("dash.insuranceSub", { n: o.counts.insurance ?? 0 })} />

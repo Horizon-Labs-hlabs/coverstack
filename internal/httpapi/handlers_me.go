@@ -73,7 +73,7 @@ func (s *Server) freshSession(ctx context.Context, tx pgx.Tx, w http.ResponseWri
 	if p.OIDC {
 		st = viaOIDC
 	}
-	return s.createSession(ctx, tx, w, r, p.UserID, p.dek, st)
+	return s.createSession(ctx, tx, w, r, p.UserID, p.dek, st, p.Remember)
 }
 
 // POST /api/me/recovery-key – replaces the recovery key; the old one stops working.
@@ -195,6 +195,8 @@ type sessionRow struct {
 	CreatedAt time.Time `json:"created_at"`
 	LastSeen  time.Time `json:"last_seen_at"`
 	Current   bool      `json:"current"`
+	Remember  bool      `json:"remember"`
+	Expires   time.Time `json:"expires_at"`
 }
 
 func list[T any](ctx context.Context, q querier, sql string, args ...any) ([]T, error) {
@@ -212,8 +214,8 @@ func list[T any](ctx context.Context, q querier, sql string, args ...any) ([]T, 
 // GET /api/me/sessions
 func (s *Server) listSessions(w http.ResponseWriter, r *http.Request) error {
 	p := principal(r)
-	out, err := list[sessionRow](r.Context(), s.db, `SELECT ip, user_agent, created_at, last_seen_at, id_hash=$2 FROM sessions
-		WHERE user_id=$1 AND NOT mfa_pending AND expires_at > now() AND last_seen_at > now() - make_interval(secs => $3) ORDER BY last_seen_at DESC`,
+	out, err := list[sessionRow](r.Context(), s.db, `SELECT ip, user_agent, created_at, last_seen_at, id_hash=$2, remember, expires_at FROM sessions
+		WHERE user_id=$1 AND NOT mfa_pending AND expires_at > now() AND (remember OR last_seen_at > now() - make_interval(secs => $3)) ORDER BY last_seen_at DESC`,
 		p.UserID, p.SessionHash, s.cfg.SessionIdle.Seconds())
 	if err != nil {
 		return err

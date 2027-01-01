@@ -17,19 +17,21 @@ import (
 )
 
 type Config struct {
-	ListenAddr     string
-	BaseURL        *url.URL // public URL; needed for OIDC, otherwise only used to warn about insecure setups
-	DatabaseURL    string
-	EncryptionKey  []byte // 32 bytes
-	CookieSecure   bool
-	TLSCertFile    string
-	TLSKeyFile     string
-	TrustedProxies []netip.Prefix
-	SessionIdle    time.Duration
-	SessionMax     time.Duration
-	LogLevel       string
-	RequireMFA     bool // every account needs a second factor
-	OIDC           OIDC
+	ListenAddr      string
+	BaseURL         *url.URL // public URL; needed for OIDC, otherwise only used to warn about insecure setups
+	DatabaseURL     string
+	EncryptionKey   []byte // 32 bytes
+	CookieSecure    bool
+	TLSCertFile     string
+	TLSKeyFile      string
+	TrustedProxies  []netip.Prefix
+	SessionIdle     time.Duration
+	SessionMax      time.Duration
+	SessionRemember time.Duration // "stay signed in on this device"; 0 does not offer it
+	Push            bool          // notifications through the push services of the browser makers
+	LogLevel        string
+	RequireMFA      bool // every account needs a second factor
+	OIDC            OIDC
 }
 
 // OIDC is optional. Issuer is empty without an identity provider.
@@ -49,14 +51,19 @@ func (o OIDC) Restricted() bool { return len(o.AllowedGroups)+len(o.AdminGroups)
 
 func Load() (*Config, error) {
 	c := &Config{
-		ListenAddr:   env("CS_LISTEN", ":8080"),
-		CookieSecure: envBool("CS_COOKIE_SECURE", true),
-		TLSCertFile:  env("CS_TLS_CERT_FILE", ""),
-		TLSKeyFile:   env("CS_TLS_KEY_FILE", ""),
-		SessionIdle:  envDur("CS_SESSION_IDLE", 30*time.Minute),
-		SessionMax:   envDur("CS_SESSION_MAX", 12*time.Hour),
-		LogLevel:     env("CS_LOG_LEVEL", "info"),
-		RequireMFA:   envBool("CS_REQUIRE_MFA", true),
+		ListenAddr:      env("CS_LISTEN", ":8080"),
+		CookieSecure:    envBool("CS_COOKIE_SECURE", true),
+		TLSCertFile:     env("CS_TLS_CERT_FILE", ""),
+		TLSKeyFile:      env("CS_TLS_KEY_FILE", ""),
+		SessionIdle:     envDur("CS_SESSION_IDLE", 30*time.Minute),
+		SessionMax:      envDur("CS_SESSION_MAX", 12*time.Hour),
+		SessionRemember: envDur("CS_SESSION_REMEMBER", 7*24*time.Hour),
+		Push:            envBool("CS_PUSH", true),
+		LogLevel:        env("CS_LOG_LEVEL", "info"),
+		RequireMFA:      envBool("CS_REQUIRE_MFA", true),
+	}
+	if env("CS_SESSION_REMEMBER", "") == "0" {
+		c.SessionRemember = 0
 	}
 	var err error
 	if c.DatabaseURL, err = secret("CS_DATABASE_URL"); err != nil {

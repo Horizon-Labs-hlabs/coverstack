@@ -59,6 +59,10 @@ services:
       # A session ends after this time without activity / at the latest.
       CS_SESSION_IDLE: ${CS_SESSION_IDLE:-30m}
       CS_SESSION_MAX: ${CS_SESSION_MAX:-12h}
+      # How long "stay signed in on this device" lasts, without the limits above. 0 does not offer it.
+      CS_SESSION_REMEMBER: ${CS_SESSION_REMEMBER:-168h}
+      # Notifications. Only users who switch them on cause connections to the push service of their browser.
+      CS_PUSH: ${CS_PUSH:-true}
       CS_LOG_LEVEL: ${CS_LOG_LEVEL:-info}
       # Optional sign-in through an identity provider, see docs/oidc.md.
       CS_OIDC_ISSUER: ${CS_OIDC_ISSUER:-}

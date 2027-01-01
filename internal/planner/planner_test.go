@@ -248,6 +248,10 @@ func TestValidate(t *testing.T) {
 	}{
 		{"disability", map[string]any{"pension": 180000.0, "until_year": 2055.0, "premium_growth": 300.0}, true},
 		{"car", map[string]any{"car_cover": "full", "sf_full": " SF 12 "}, true},
+		{"care", map[string]any{"care_type": "daily", "care_5": 200000.0, "subsidized": 1.0}, true},
+		{"building", map[string]any{"value_basis": "value1914", "value_1914": 28000.0, "elemental": 1.0}, true},
+		{"life", map[string]any{"beneficiary": strings.Repeat("x", 120)}, true},
+		{"life", map[string]any{"beneficiary": strings.Repeat("x", 121)}, false},
 		{"liability", map[string]any{"pension": 180000.0}, false}, // belongs to another category
 		{"car", map[string]any{"car_cover": "gold"}, false},
 		{"car", map[string]any{"car_cover": 1.0}, false},
@@ -271,7 +275,12 @@ func TestValidate(t *testing.T) {
 	if err := pension(Retirement, map[string]any{"pension_type": "depot", "start_year": 2055.0, "children": 2.0}); err != nil {
 		t.Error(err)
 	}
-	for category, details := range map[string]map[string]any{Retirement: {"pension_type": "lottery"}, "etf": {"pension_type": "depot"}, "other": {"sum": 1.0}} {
+	for category, details := range map[string]map[string]any{"etf": {"isin": "IE0000000000", "cost": 20.0, "goal_year": 2040.0}, "savings": {"interest": 200.0}, "building_society": {"target_sum": 5000000.0, "min_share": 4000.0}, "other": {"goal": 1.0}} {
+		if err := pension(category, details); err != nil {
+			t.Error(err)
+		}
+	}
+	for category, details := range map[string]map[string]any{Retirement: {"pension_type": "lottery"}, "etf": {"pension_type": "depot"}, "savings": {"isin": "x"}, "other": {"sum": 1.0}} {
 		if pension(category, details) == nil {
 			t.Errorf("accepted %v for %s", details, category)
 		}
@@ -310,5 +319,29 @@ func TestValidate(t *testing.T) {
 	a.IBAN = "DE89370400440532013001"
 	if a.Validate() == nil {
 		t.Fatal("wrong check digit accepted")
+	}
+}
+
+func TestForecastOfPastMonths(t *testing.T) {
+	giro := Account{Type: "checking", Name: "Giro", Liquid: true, BalanceCents: 50000, BalanceDate: d("2026-12-10"),
+		History: []Statement{{d("2026-09-20"), 30000}, {d("2026-11-05"), 42000}}}
+	depot := Account{Type: "depot", Name: "Depot", BalanceCents: 1, BalanceDate: d("2026-10-01")}
+	for _, a := range []*Account{&giro, &depot} {
+		if err := a.Validate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rent := Contract{Kind: Expense, AmountCents: 10000, Interval: 1, FirstDue: d("2026-10-15")}
+	got := Forecast(&Ledger{Contracts: []Contract{rent}}, []Account{giro, depot}, d("2026-09-01"), 5)
+	want := []struct {
+		out, balance int64
+		known        bool
+		actual       bool
+	}{{0, 30000, true, true}, {10000, 0, false, false}, {10000, 42000, true, true}, {10000, 40000, true, false}, {10000, 30000, true, false}}
+	for i, w := range want {
+		m := got[i]
+		if m.Expense != w.out || m.Actual != w.actual || (m.Balance != nil) != w.known || w.known && *m.Balance != w.balance {
+			t.Errorf("%s: %+v, want %+v", m.Month, m, w)
+		}
 	}
 }

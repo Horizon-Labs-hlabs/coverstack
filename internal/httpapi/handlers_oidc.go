@@ -261,6 +261,7 @@ func (s *Server) oidcTicket(w http.ResponseWriter, r *http.Request) error {
 func (s *Server) oidcUnlock(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Password string `json:"password"`
+		Remember bool   `json:"remember"`
 	}
 	if err := decode(r, &in); err != nil {
 		return err
@@ -283,7 +284,7 @@ func (s *Server) oidcUnlock(w http.ResponseWriter, r *http.Request) error {
 		audit.Log(ctx, s.db, who, "auth.login_failed", "OIDC")
 		return err
 	}
-	if err := s.createSession(ctx, s.db, w, r, a.id, a.dek, viaOIDC); err != nil {
+	if err := s.createSession(ctx, s.db, w, r, a.id, a.dek, viaOIDC, in.Remember); err != nil {
 		return err
 	}
 	if err := s.setSealed(w, ticketCookie, nil, 0, http.SameSiteStrictMode); err != nil {

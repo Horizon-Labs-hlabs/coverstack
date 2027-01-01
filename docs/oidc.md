@@ -54,6 +54,6 @@ The log says why (`docker compose logs app`, or `kubectl -n coverstack logs depl
 ## Good to know
 
 - Removing somebody at the provider stops new sign-ins. A session that is already open runs until it ends (30 minutes without
-  activity, 12 hours at most). To end it at once, lock the account in Coverstack.
+  activity, 12 hours at most, or 7 days if the person chose to stay signed in). To end it at once, lock the account in Coverstack.
 - Signing out of Coverstack does not sign you out at the provider.
 - Code flow with PKCE (S256), `state` and `nonce`. Coverstack stores the issuer and your ID there, no tokens.

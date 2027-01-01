@@ -4,7 +4,7 @@ import { COMBI, policies } from "./insurance";
 
 /** What is protected, and the categories that belong to it. */
 export const COVER = {
-  liability: ["liability"], income: ["disability", "life", "accident"], health: ["health", "dental", "travel"],
+  liability: ["liability"], income: ["disability", "life", "accident"], health: ["health", "care", "dental", "travel"],
   home: ["household", "building"], mobility: ["car"], more: ["legal", "pet", "other"],
 } as const;
 /** Not having one of these says little, so they are not listed as missing. */

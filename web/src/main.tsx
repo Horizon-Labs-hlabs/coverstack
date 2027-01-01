@@ -6,6 +6,8 @@ import "./styles.css";
 import { ApiError, setUnauthorizedHandler } from "./lib/api";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { applyTheme } from "./lib/format";
+import { remember } from "./lib/next";
+import { followNotifications } from "./lib/push";
 import { useLang } from "./lib/i18n";
 import { Layout } from "./components/Layout";
 import { Spinner, Toaster } from "./components/ui";
@@ -31,8 +33,10 @@ const qc = new QueryClient({
 });
 // Session over: a full page load drops every decrypted value from memory.
 setUnauthorizedHandler(() => {
-  if (!location.pathname.startsWith("/login")) location.assign("/login");
+  if (!location.pathname.startsWith("/login")) { remember(); location.assign("/login"); }
 });
+
+followNotifications();
 
 // The back button may bring back a frozen page from before the sign-out: load it anew.
 window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
@@ -41,7 +45,7 @@ function Protected({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth();
   const loc = useLocation();
   if (loading) return <Spinner />;
-  if (!me || me.mfa_pending) return <Navigate to="/login" replace />;
+  if (!me || me.mfa_pending) { remember(); return <Navigate to="/login" replace />; }
   if (me.must_enroll && loc.pathname !== "/profile") return <Navigate to="/profile" replace />;
   return <>{children}</>;
 }

@@ -13,8 +13,8 @@ export function Button({ variant = "secondary", size = "md", loading, icon, clas
   }[variant];
   return (
     <button type={type} disabled={disabled || loading} {...rest}
-      className={cx("inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[9px] font-head font-bold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "px-2.5 py-1.5 text-[11.5px]" : "px-3.5 py-2 text-[12.5px]", v, className)}>
+      className={cx("inline-flex items-center justify-center gap-2 whitespace-nowrap max-lg:min-h-10 rounded-[9px] font-head font-bold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        !children && "max-lg:min-w-10", size === "sm" ? "px-2.5 py-1.5 text-[11.5px]" : "px-3.5 py-2 text-[12.5px]", v, className)}>
       {loading ? <Loader2 size={14} className="animate-spin" /> : icon}{children}
     </button>
   );
@@ -30,13 +30,13 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 
 export function PageHeader({ kicker, title, sub, actions }: { kicker?: string; title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end max-sm:mb-5 justify-between gap-4">
       <div className="min-w-0">
         {kicker && <div className="kicker mb-1.5 text-brand-deep dark:text-brand-lite">{kicker}</div>}
         <h1 className="m-0 text-[26px] font-extrabold leading-tight">{title}</h1>
         {sub && <p className="m-0 mt-1 max-w-[65ch] text-fg-soft">{sub}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-auto">{actions}</div>}
     </div>
   );
 }
@@ -56,9 +56,9 @@ export function Card({ title, actions, children, className, pad = true }: { titl
 
 export function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: "crit" }) {
   return (
-    <div className="card px-4 py-3.5">
+    <div className="card min-w-0 px-4 py-3.5 max-sm:px-3.5 max-sm:py-3">
       <div className="text-[12.5px] font-semibold text-fg-soft">{label}</div>
-      <div className={cx("mt-1 font-head text-[25px] font-extrabold leading-tight tracking-tight", tone === "crit" && "text-[#c2412a] dark:text-crit")}>{value}</div>
+      <div className={cx("mt-1 font-head text-[25px] font-extrabold leading-tight tracking-tight max-sm:text-[20px]", tone === "crit" && "text-[#c2412a] dark:text-crit")}>{value}</div>
       <div className="mt-0.5 text-[12px] text-fg-soft">{sub}</div>
     </div>
   );
@@ -102,8 +102,8 @@ export function Field({ label, hint, children, className }: { label: ReactNode; 
 }
 
 /** Text field for an amount or, with another unit, for a number with two decimals. Reports NaN while the text is not a valid amount, which blocks saving. */
-export function MoneyInput({ value, onChange, onEmpty, label, required, unit = "€" }: { value: number; onChange: (cents: number) => void; /** where nothing is not the same as 0 */ onEmpty?: () => void; label?: string; required?: boolean; unit?: string }) {
-  const [text, setText] = useState(value ? moneyInput(value) : "");
+export function MoneyInput({ value, onChange, onEmpty, label, required, zero, unit = "€" }: { /** show 0 instead of an empty field */ zero?: boolean; value: number; onChange: (cents: number) => void; /** where nothing is not the same as 0 */ onEmpty?: () => void; label?: string; required?: boolean; unit?: string }) {
+  const [text, setText] = useState(value || zero ? moneyInput(value) : "");
   const ref = useRef<HTMLInputElement>(null);
   return (
     <span className="relative block">
@@ -124,10 +124,10 @@ export const DateInput = ({ value, onChange, required, label }: { value: string 
   <input type="date" className="input" min="1900-01-01" max="2200-12-31" value={value ?? ""} required={required} aria-label={label} onChange={(e) => onChange(e.target.value || null)} />
 );
 
-export function Check({ checked, onChange, children, hint }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; hint?: ReactNode }) {
+export function Check({ checked, onChange, children, hint, disabled }: { disabled?: boolean; checked: boolean; onChange: (v: boolean) => void; children: ReactNode; hint?: ReactNode }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
-      <input type="checkbox" className="mt-[3px] h-4 w-4 shrink-0 accent-brand" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex cursor-pointer items-start gap-2.5 text-[13.5px] max-lg:py-1.5">
+      <input type="checkbox" className="mt-[3px] h-4 w-4 shrink-0 accent-brand max-lg:h-5 max-lg:w-5 max-lg:mt-0" disabled={disabled} checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{children}{hint && <span className="block text-[11.5px] text-fg-soft">{hint}</span>}</span>
     </label>
   );
@@ -156,23 +156,24 @@ export function Modal({ open, onClose, title, children, footer, wide, onSubmit }
     const d = ref.current;
     if (open && d && !d.open) {
       d.showModal();
-      d.querySelector<HTMLElement>("input, select")?.focus(); // not the close button
+      // Not the close button. On a phone the keyboard would cover half of the form.
+      if (!matchMedia("(pointer: coarse)").matches) d.querySelector<HTMLElement>("input, select")?.focus();
     }
     if (!open && d?.open) d.close();
   }, [open]);
   const body = (
     <>
-      <header className="flex items-center justify-between border-b border-line px-5 py-3.5">
+      <header className="flex items-center justify-between border-b border-line px-5 py-2">
         <h2 className="m-0 text-[16px] font-bold">{title}</h2>
-        <button type="button" className="rounded-md p-1 text-fg-soft hover:bg-brand/10 hover:text-fg" onClick={onClose} aria-label={t("close")}><X size={18} /></button>
+        <button type="button" className="-mr-2 grid h-10 w-10 place-items-center rounded-md text-fg-soft hover:bg-brand/10 hover:text-fg" onClick={onClose} aria-label={t("close")}><X size={18} /></button>
       </header>
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-      {footer && <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</footer>}
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+      {footer && <footer className="flex justify-end gap-2 border-t border-line px-5 py-3 max-sm:[&>*]:flex-1">{footer}</footer>}
     </>
   );
-  const cls = "card flex max-h-[calc(100dvh-2rem)] flex-col shadow-2xl";
+  const cls = "card sheet flex max-h-[calc(100dvh-2rem)] flex-col shadow-2xl";
   return (
-    <dialog ref={ref} className={cx("modal", wide && "!max-w-[min(860px,calc(100vw-32px))]")} onClose={onClose}>
+    <dialog ref={ref} className={cx("modal", wide && "sm:!max-w-[min(860px,calc(100vw-32px))]")} onClose={onClose}>
       {open && (onSubmit ? <form className={cls} onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>{body}</form> : <div className={cls}>{body}</div>)}
     </dialog>
   );
@@ -213,7 +214,7 @@ export function Toaster() {
     };
   }, []);
   return (
-    <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2" aria-live="polite">
+    <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-lg:inset-x-4 max-lg:bottom-[calc(76px+env(safe-area-inset-bottom))]" aria-live="polite">
       {items.map((i) => <div key={i.id} className={cx("rounded-xl px-4 py-2.5 text-[13.5px] font-medium shadow-lg", i.err ? "bg-[#c2412a] text-white" : "bg-dark-1 text-mist")}>{i.text}</div>)}
     </div>
   );

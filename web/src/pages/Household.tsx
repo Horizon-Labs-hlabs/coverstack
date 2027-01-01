@@ -111,7 +111,7 @@ function MonthTab({ space, name }: { space: Space; name: (id: string) => string 
         <h2 className="m-0 min-w-[160px] text-center text-[16px] font-bold" aria-live="polite">{monthName(month)}</h2>
         <Button size="sm" variant="ghost" aria-label={t("hh.next")} icon={<ChevronRight size={17} />} onClick={() => step(1)} />
       </div>
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3">
         <Stat label={t("hh.cost")} value={money(m.cost)} sub={t("hh.costSub")} />
         <Stat label={t("hh.part")} value={money(mine?.part ?? 0)} sub={t("hh.partSub")} />
         <Stat label={t("hh.balance")} value={(open > 0 ? "+" : "") + money(open)} sub={t(open > 0 ? "hh.balanceGet" : open < 0 ? "hh.balanceGive" : "hh.balanceEven")} />

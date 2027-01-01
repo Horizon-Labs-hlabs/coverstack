@@ -101,6 +101,7 @@ func run(ctx context.Context, cmd string, cfg *config.Config) error {
 		return err
 	}
 	go srv.Cleanup(ctx)
+	go srv.Reminders(ctx)
 
 	hs := &http.Server{
 		Addr:              cfg.ListenAddr,
