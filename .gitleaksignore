@@ -1,2 +1,4 @@
 # False positive: the name of a form field (children born before 2008), not a key.
 8c05850b37de0d6851092696be366e5a423568c0:web/src/lib/insurance.ts:generic-api-key:47
+# False positive: the published example of RFC 8291, section 5.
+08b00e437996db030df233168b8079cb39af24d6:internal/push/push_test.go:generic-api-key:31
