@@ -64,6 +64,8 @@ Coverstack plans with what you enter. It does not connect to your bank and gives
 | Household with budgets | Sharing single areas |
 | ![Altersvorsorgedepot with basic and child subsidy and the possible growth](docs/screenshots/pension.jpg) | ![Dashboard with net worth, savings, insurance and how the assets develop](docs/screenshots/review.jpg) |
 | Pension plan with subsidy | Dashboard |
+| ![Net worth over one year with the balance of every account on one day, and growth and decline per month](docs/screenshots/wealth.jpg) | <img src="docs/screenshots/phone.jpg" alt="Coverstack on a phone: overview with key figures, planned spending and the tab bar at the bottom" width="220"> |
+| Net worth to explore | On the phone |
 
 <sub>Screenshots show invented data. The interface is available in German and English, light and <a href="docs/screenshots/dashboard-dark.jpg">dark</a>.</sub>
 

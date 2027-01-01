@@ -46,6 +46,8 @@ Coverstack rechnet mit dem, was du einträgst. Es verbindet sich nicht mit deine
 |---|---|
 | ![Altersvorsorgedepot mit Grund- und Kinderzulage und möglicher Entwicklung](docs/screenshots/pension.jpg) | ![Dashboard mit Nettovermögen, Sparraten, Versicherungen und Verlauf](docs/screenshots/review.jpg) |
 | Altersvorsorge mit Zulagen | Dashboard |
+| ![Vermögen über ein Jahr mit dem Stand jedes Kontos an einem Tag, dazu Zuwachs und Abnahme je Monat](docs/screenshots/wealth.jpg) | <img src="docs/screenshots/phone.jpg" alt="Coverstack auf dem Handy: Übersicht mit Kennzahlen, geplanten Ausgaben und der Leiste unten" width="220"> |
+| Vermögen zum Erkunden | Auf dem Handy |
 
 ## Versicherungsarten
 
