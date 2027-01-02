@@ -48,7 +48,7 @@ var Details = map[string]map[string]detail{
 	"pet":      {"pet_type": choice("liability", "surgery", "full"), "fee_rate": choice("1", "2", "3", "4"), "sum": cents, "year_limit": cents, "share": percent},
 	"other":    {"sum": cents},
 	Retirement: {"pension_type": choice("riester", "ruerup", "depot", "company", "private"), "start_year": year, "balance": cents, "return": percent, "premium_growth": percent,
-		"income": cents, "children": count, "older_children": count, "children_until": year, "new_rules": yes, "tax_rate": percent, "employer_share": cents,
+		"income": cents, "children": count, "older_children": count, "children_until": year, "new_rules": yes, "via_partner": yes, "partner_payment": cents, "tax_rate": percent, "employer_share": cents,
 		"payout_guaranteed": cents, "pension_guaranteed": cents, "pension_expected": cents,
 		"guarantee": choice("none", "80", "100"), "company_type": choice("direct", "fund", "pension_fund", "support", "promise"), "cost": percent, "annuity_factor": cents,
 		"contract_year": year, "beneficiary": long},

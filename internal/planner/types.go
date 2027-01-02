@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math/big"
 	"net/mail"
 	"net/url"
 	"slices"
@@ -72,7 +73,8 @@ const (
 	PlanKind  = "plan" // bookings that come from a Plan
 )
 
-// Combi is the category of a contract that bundles several insurances.
+// Combi is the category of a contract that bundles several insurances, and
+// pension plans that come with one.
 const Combi = "combi"
 
 // Retirement is the category of a savings contract with a pension plan.
@@ -111,7 +113,7 @@ type Coverage struct {
 	Included bool   `json:"included"`
 }
 
-// Part is one insurance inside a combined contract. Everything it does not have
+// Part is one insurance or pension plan inside a combined contract. Everything it does not have
 // (insurer, contact, payment, term) is that of the contract.
 type Part struct {
 	Category        string         `json:"category"`
@@ -267,6 +269,22 @@ func validateBenefits(kind, category string, deductible *int64, insured *string,
 	return validateDetails(kind, category, details)
 }
 
+// saving is how much of a payment goes into the pension plans of a combined
+// contract. In a month with another amount it changes in proportion.
+func (c *Contract) saving(cents int64) int64 {
+	var sum int64
+	for _, p := range c.Parts {
+		if p.Category == Retirement {
+			sum += p.AmountCents
+		}
+	}
+	if sum == 0 || c.AmountCents == 0 || cents == c.AmountCents {
+		return sum
+	}
+	part := new(big.Int).Mul(big.NewInt(sum), big.NewInt(cents)) // may exceed 64 bits
+	return part.Quo(part, big.NewInt(c.AmountCents)).Int64()
+}
+
 // validateParts also adds up the premium if it is known per part.
 func (c *Contract) validateParts() error {
 	if c.Parts == nil {
@@ -281,7 +299,7 @@ func (c *Contract) validateParts() error {
 		if p.Category == Combi {
 			return bad("parts", "cannot be nested")
 		}
-		if err := first([]error{oneOf("category", p.Category, Categories[Insurance]...), text("parts", &p.Name, 120, false)}); err != nil {
+		if err := first([]error{oneOf("category", p.Category, append([]string{Retirement}, Categories[Insurance]...)...), text("parts", &p.Name, 120, false)}); err != nil {
 			return err
 		}
 		if p.AmountCents < 0 || p.AmountCents > maxCents {

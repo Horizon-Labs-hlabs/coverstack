@@ -24,7 +24,7 @@ Coverstack beantwortet das, ohne dass du in Ordnern wühlst.
 ## Was es kann
 
 - **Versicherungen:** dreizehn [Arten](#versicherungsarten) mit eigenen Feldern, dazu Leistungen, Selbstbeteiligung, Ansprechpartner, Schaden-Hotline und verschlüsselten Dokumenten.
-- **Kombi-Verträge** mit mehreren Versicherungen. Ein Ansprechpartner, zum Beispiel dein Makler, gilt für beliebig viele Verträge.
+- **Kombi-Verträge** mit mehreren Versicherungen, auch mit Altersvorsorge, zum Beispiel Rürup mit BU. Ein Ansprechpartner, zum Beispiel dein Makler, gilt für beliebig viele Verträge.
 - **Ausnahmen:** Bonus fällt aus, weniger Gehalt wegen unbezahltem Urlaub? Trag es nur für diese Monate ein.
 - **Stände mit Verlauf:** Neuer Kontostand in Sekunden, dazu interaktive Grafiken mit Zuwachs und Abnahme, je Zeitraum und Konto.
 - **Dashboard:** Vermögen, Vorsorge und Absicherung auf einer Seite, im Vollbild und mit Details per Klick.
@@ -68,7 +68,7 @@ Jede Art hat ihre eigenen Felder. Typische Leistungen fügst du mit einem Klick 
 | Reise | Versicherungssumme, höchste Reisedauer, Region |
 | Tier | Tierhalterhaftpflicht, OP- oder Krankenvollschutz, Höchstbetrag pro Jahr, Erstattung und GOT-Satz |
 
-Dazu kommen „Sonstiges“ für alles andere und der Kombi-Vertrag für mehrere Versicherungen in einem Vertrag.
+Dazu kommen „Sonstiges“ für alles andere und der Kombi-Vertrag für mehrere Versicherungen in einem Vertrag. Er kann auch eine Altersvorsorge enthalten: Ihr Anteil am Beitrag zählt als Sparen, der Rest als Versicherung.
 
 ## Altersvorsorge und Geldanlage
 

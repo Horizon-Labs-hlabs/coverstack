@@ -79,7 +79,7 @@ export interface Statement { date: string; balance_cents: number }
 export interface Account {
   id: string; type: string; name: string; bank: string; iban: string; balance_cents: number; balance_date: string | null; liquid: boolean; notes: string; history?: Statement[] | null;
 }
-export interface Booking { date: string; name: string; kind: Kind | "plan"; category: string; ref_id: string; amount_cents: number; usual_cents?: number; note?: string; space_id: string; space: string }
+export interface Booking { date: string; name: string; kind: Kind | "plan"; category: string; ref_id: string; amount_cents: number; /** part of the amount that goes into a pension plan */ saving_cents?: number; usual_cents?: number; note?: string; space_id: string; space: string }
 export interface Month {
   month: string; income: number; insurance: number; expense: number; saving: number; plan: number; net: number; balance: number | null; /** the balance was entered, not worked out */ actual: boolean; bookings: Booking[];
 }

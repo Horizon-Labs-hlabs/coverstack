@@ -155,6 +155,7 @@ func (s *Shared) Part(user string, from, to Date) []Booking {
 			usual := Split(*b.UsualCents, s.Weights)[user]
 			b.UsualCents = &usual
 		}
+		b.SavingCents = Split(b.SavingCents, s.Weights)[user]
 		if b.AmountCents = Split(b.AmountCents, s.Weights)[user]; b.AmountCents != 0 || b.UsualCents != nil && *b.UsualCents != 0 {
 			b.Space, b.SpaceID = s.Name, s.ID
 			out = append(out, b)

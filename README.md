@@ -29,7 +29,7 @@ What will my pension plan be worth? Coverstack answers this without digging thro
 
 **Protection**
 - Thirteen [types of insurance](#insurance-types), each with the fields that fit it.
-- Combined policies: several insurances in one contract. One contact, such as your broker, for any number of contracts.
+- Combined policies: several insurances in one contract, also with a pension plan such as Rürup with disability cover. One contact, such as your broker, for any number of contracts.
 - Links to your papers in Paperless-ngx or another archive, next to the encrypted documents in Coverstack.
 - [Pension plans](#pension-plans-and-investments): Riester, Rürup, the new Altersvorsorgedepot, company and private pensions.
 - Disability insurance: what you pay and what you get in the end, with the agreed yearly increases.
@@ -88,7 +88,7 @@ Each type has its own fields. Typical benefits are added with a click, and you c
 | Travel | sum insured, longest trip, region |
 | Pet | owner's liability, surgery or full cover, limit per year, refund and rate of the vet |
 
-There is also *Other* for everything else, and the combined policy for several insurances in one contract.
+There is also *Other* for everything else, and the combined policy for several insurances in one contract. It can include a pension plan: its share of the payment counts as saving, the rest as insurance.
 
 ## Pension plans and investments
 

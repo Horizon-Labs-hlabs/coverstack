@@ -93,6 +93,9 @@ contract("insurance", "dental", "Zahnzusatz", "Muster Kranken", 21.5, 1, date(-6
 contract("insurance", "combi", "Familienschutz", "Muster Direkt", 0, 12, date(5, 1), number="FS-0000-2468", contact=broker, **term(8), parts=[
     {"category": "accident", "name": "Unfall Kind", "amount_cents": 8400, "insured": "Kind", "details": {"base_sum": 10_000_000, "progression": 22500}, "coverages": covers(("Bergungskosten", "50.000 €"))},
     {"category": "travel", "amount_cents": 3900, "insured": "Alex, Kim und Kind", "details": {"trip_days": 56}, "coverages": covers(("Rücktransport", "unbegrenzt"), ("Gepäck", "-"))}])
+contract("insurance", "combi", "Basisrente mit BU", "Muster Leben", 0, 1, date(-6, 1), number="RB-0000-1357", contact=broker, parts=[
+    {"category": "retirement", "amount_cents": 15000, "details": {"pension_type": "ruerup", "start_year": today.year + 31, "balance": 620_000, "return": 400, "tax_rate": 3800, "pension_guaranteed": 24000}},
+    {"category": "disability", "name": "BU-Zusatz", "amount_cents": 3800, "details": {"disability_type": "occupation", "pension": 70000, "until_year": today.year + 31, "degree": 5000}, "coverages": covers(("Beitragsbefreiung", ""))}])
 
 rent = contract("expense", "housing", "Miete", "Hausverwaltung Muster", 1120, 1, date(-6, 3), contact={"name": "Robin Winter", "role": "Hausverwaltung", "phone": "+49 30 23125 120", "email": "verwaltung@example.com"})
 power = contract("expense", "energy", "Strom", "Stadtwerke Beispiel", 84, 1, date(-6, 15), number="ST-0000-1111", **term(4, 1))
@@ -138,5 +141,5 @@ for day, who, budget, title, euro in ((2, "kim", food, "Supermarkt", 96.4), (5, 
 # kim may read the insurance, including the documents, and nothing else
 insurance = next(s["id"] for s in get("/spaces") if s["area"] == "insurance")
 call("/shares", {"username": "kim", "spaces": [insurance], "password": logins[0]["password"]})
-assert len(get(f"/spaces/{insurance}/contracts", kim)) == 7
+assert len(get(f"/spaces/{insurance}/contracts", kim)) == 8
 print("demo data created, login in", out)

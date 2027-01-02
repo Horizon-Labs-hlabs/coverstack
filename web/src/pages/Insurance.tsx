@@ -6,8 +6,8 @@ import { del, get, upload, type Contract, type Doc, type DocLink } from "../lib/
 import { addMonths, day, fileSize, money, nextDue, perYear, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
 import { isEnded, newContract, useDelete, usePlace, useRecords } from "../lib/records";
-import { DetailList, headline, Projection } from "../components/InsuranceDetails";
-import { COMBI, policies } from "../lib/insurance";
+import { DetailList, headline, policyName, Projection } from "../components/InsuranceDetails";
+import { COMBI, isPension, policies, rider, withoutSavings } from "../lib/insurance";
 import { Retirement } from "../components/Retirement";
 import { DocAnchor } from "../components/DocLinks";
 import { ContractForm } from "../components/ContractForm";
@@ -22,9 +22,9 @@ export function InsurancePage() {
   if (q.isLoading) return <Spinner />;
   const all = (q.data ?? []).filter((c) => c.kind === "insurance");
   const s = search.trim().toLowerCase();
-  const shown = all.filter((c) => !s || [c.name, c.provider, c.number, tx("cat." + c.category), c.contact.name, ...policies(c).flatMap((p) => [p.name, p.insured, tx("cat." + p.category), ...p.coverages.map((x) => x.title)])].some((v) => v.toLowerCase().includes(s)))
+  const shown = all.filter((c) => !s || [c.name, c.provider, c.number, tx("cat." + c.category), c.contact.name, ...policies(c).flatMap((p) => [p.name, p.insured, policyName(p), ...p.coverages.map((x) => x.title)])].some((v) => v.toLowerCase().includes(s)))
     .sort((a, b) => Number(isEnded(a, now)) - Number(isEnded(b, now)));
-  const year = all.filter((c) => !isEnded(c, now) && c.interval > 0).reduce((a, c) => a + perYear(c), 0);
+  const year = all.filter((c) => !isEnded(c, now) && c.interval > 0).reduce((a, c) => a + perYear(withoutSavings(c)), 0);
   return (
     <>
       {!space && <PageHeader kicker={t("nav.protect")} title={t("ins.title")} sub={all.length > 0 && t("c.perYear", { amount: money(year) })}
@@ -88,7 +88,7 @@ export function InsuranceDetailPage() {
       <ErrorBox error={remove.error} />
       <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-5">
-          {saving ? <Retirement c={c} /> : policies(c).map((p, i) => <Policy key={i} c={p} title={c.category === COMBI ? [tx("cat." + p.category), p.name !== tx("cat." + p.category) && p.name].filter(Boolean).join(" · ") : t("c.coverages")} share={c.category === COMBI ? p.amount_cents : 0} />)}
+          {saving ? <Retirement c={c} /> : policies(c).map((p, i) => isPension(p) ? <Retirement key={i} c={p} share={p.amount_cents} rider={rider(c)} /> : <Policy key={i} c={p} title={c.category === COMBI ? [tx("cat." + p.category), p.name !== tx("cat." + p.category) && p.name].filter(Boolean).join(" · ") : t("c.coverages")} share={c.category === COMBI ? p.amount_cents : 0} />)}
           <Documents contract={c.id} links={c.links ?? []} />
           {c.notes && <Card title={t("notes")}><p className="m-0 whitespace-pre-wrap">{c.notes}</p></Card>}
         </div>

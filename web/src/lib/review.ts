@@ -1,6 +1,6 @@
 // Puts assets and insurance in order for the dashboard.
 import type { Account, Contract } from "./api";
-import { COMBI, policies } from "./insurance";
+import { COMBI, isPension, policies } from "./insurance";
 
 /** What is protected, and the categories that belong to it. */
 export const COVER = {
@@ -14,7 +14,7 @@ export interface Cover<C extends Contract> { area: keyof typeof COVER; items: { 
 
 /** Single insurances by area; those inside a combined contract count on their own. */
 export function cover<C extends Contract>(contracts: C[]): Cover<C>[] {
-  const all = contracts.filter((c) => c.kind === "insurance").flatMap((contract) => policies(contract).map((p) => ({ policy: { ...contract, ...p }, contract })));
+  const all = contracts.filter((c) => c.kind === "insurance").flatMap((contract) => policies(contract).filter((p) => !isPension(p)).map((p) => ({ policy: { ...contract, ...p }, contract })));
   return (Object.keys(COVER) as (keyof typeof COVER)[]).map((area) => {
     const kinds: readonly string[] = COVER[area];
     return {

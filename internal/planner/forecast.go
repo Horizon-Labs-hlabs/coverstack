@@ -10,10 +10,11 @@ type Booking struct {
 	Category    string `json:"category"`
 	RefID       string `json:"ref_id"`
 	AmountCents int64  `json:"amount_cents"`
-	UsualCents  *int64 `json:"usual_cents,omitempty"` // set if the amount of this month is an exception
-	Note        string `json:"note,omitempty"`        // and why
-	SpaceID     string `json:"space_id"`              // set for the own part of a shared space
-	Space       string `json:"space"`                 // and its name
+	SavingCents int64  `json:"saving_cents,omitempty"` // part of the amount that goes into a pension plan, for combined contracts
+	UsualCents  *int64 `json:"usual_cents,omitempty"`  // set if the amount of this month is an exception
+	Note        string `json:"note,omitempty"`         // and why
+	SpaceID     string `json:"space_id"`               // set for the own part of a shared space
+	Space       string `json:"space"`                  // and its name
 }
 
 // Ledger is everything one person plans with: their own contracts and plans
@@ -92,6 +93,7 @@ func Bookings(contracts []Contract, plans []Plan, from, to Date) []Booking {
 				usual := b.AmountCents
 				b.AmountCents, b.UsualCents, b.Note = sign*c.Exceptions[k].AmountCents, &usual, c.Exceptions[k].Note
 			}
+			b.SavingCents = sign * c.saving(sign*b.AmountCents)
 			out = append(out, b)
 		}
 	}
@@ -143,7 +145,8 @@ func Forecast(l *Ledger, accounts []Account, from Date, n int) []Month {
 			case Income:
 				m.Income += b.AmountCents
 			case Insurance:
-				m.Insurance -= b.AmountCents
+				m.Insurance -= b.AmountCents - b.SavingCents
+				m.Saving -= b.SavingCents
 			case Expense:
 				m.Expense -= b.AmountCents
 			case Saving:

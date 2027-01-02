@@ -5,13 +5,13 @@ import { ArrowRight, ChevronDown, ChevronRight, HousePlus, Maximize, Minimize } 
 import { get, type Contract, type Overview } from "../lib/api";
 import { cx, day, money, perYear, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
-import { isPension } from "../lib/insurance";
+import { isPension, rider, savings, withoutSavings } from "../lib/insurance";
 import { households, isEnded, useRecords, useSpaces } from "../lib/records";
 import { growth } from "../lib/retirement";
 import { cover, isPart, wealth, type Wealth } from "../lib/review";
 import { WealthChart } from "../components/WealthChart";
 import { DocAnchor } from "../components/DocLinks";
-import { headline } from "../components/InsuranceDetails";
+import { headline, policyName } from "../components/InsuranceDetails";
 import { Retirement } from "../components/Retirement";
 import { Button, Card, Empty, ErrorBox, KV, Modal, PageHeader, Spinner, Stat } from "../components/ui";
 import { cancelBy, Policy } from "./Insurance";
@@ -52,7 +52,7 @@ export function ReviewPage() {
     ...(own.data ?? []).map((c) => ({ ...c, place: "", link: link(c, "") })),
     ...households(spaces.data).flatMap((s, i) => (shared[i]?.data ?? []).map((c) => ({ ...c, place: s.name, link: link(c, "/household/" + s.id) }))),
   ].filter((c) => !isEnded(c, now));
-  const insurance = contracts.filter((c) => c.kind === "insurance"), saving = contracts.filter((c) => c.kind === "saving").sort((a, b) => Number(isPension(b)) - Number(isPension(a)) || perYear(b) - perYear(a));
+  const insurance = contracts.filter((c) => c.kind === "insurance"), saved = savings(contracts).sort(({ policy: a }, { policy: b }) => Number(isPension(b)) - Number(isPension(a)) || perYear(b) - perYear(a)), saving = saved.map((x) => x.policy);
   const w = wealth(accounts.data ?? []), plans = sum(saving.filter(isPension), (c) => Number(c.details?.balance ?? 0));
   const show = (p: (typeof PARTS)[number]) => !off.includes(p);
   const joint = contracts.some((c) => c.place && (c.kind === "insurance" || c.kind === "saving"));
@@ -68,12 +68,12 @@ export function ReviewPage() {
       <div className="mb-5 grid gap-3 max-sm:grid-cols-2 max-sm:gap-2.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3">
         {show("wealth") && <Stat label={t("acc.net")} value={money(w.assets - w.debts, true)} sub={plans ? t("rv.withoutPlans", { amount: money(plans, true) }) : w.debts ? t("dash.assetsSub", { debts: money(w.debts, true) }) : t("dash.assetsSub0", { n: accounts.data?.length ?? 0 })} />}
         {show("saving") && <Stat label={t("rv.savingRate")} value={money(sum(saving, monthly), true)} sub={t("rv.perMonth", { n: saving.length })} />}
-        {show("cover") && <Stat label={t("kind.insurance")} value={money(sum(insurance, monthly), true)} sub={t("rv.perMonth", { n: insurance.length })} />}
+        {show("cover") && <Stat label={t("kind.insurance")} value={money(sum(insurance.map(withoutSavings), monthly), true)} sub={t("rv.perMonth", { n: insurance.length })} />}
       </div>
       <div className="flex flex-col gap-5">
         {show("wealth") && <WealthCard w={w} />}
         {show("wealth") && <WealthChart accounts={accounts.data ?? []} />}
-        {show("saving") && <SavingCard list={saving} open={(c) => setOpen({ policy: c, contract: c })} />}
+        {show("saving") && <SavingCard list={saved} open={setOpen} />}
         {show("cover") && <Cover list={insurance} open={setOpen} />}
         {show("budget") && (overview.data ? <Budget o={overview.data} /> : <ErrorBox error={overview.error} />)}
         {joint && <p className="m-0 text-[12.5px] text-fg-soft">{t("rv.joint")}</p>}
@@ -117,16 +117,16 @@ function WealthCard({ w }: { w: Wealth }) {
 const Place = ({ c }: { c: Placed }) => (c.place ? <span className="inline-flex items-center gap-1 text-[12px] text-fg-soft"><HousePlus size={12} />{c.place}</span> : null);
 const tile = "card flex w-full flex-col gap-2 p-4 text-left transition-colors hover:border-brand";
 
-function SavingCard({ list, open }: { list: Placed[]; open: (c: Placed) => void }) {
+function SavingCard({ list, open }: { list: Open[]; open: (o: Open) => void }) {
   const now = today();
   return (
     <section>
       <h2 className="kicker mb-2.5 mt-1 text-fg-soft">{t("rv.saving")}</h2>
-      {list.length === 0 ? <Card><Empty>{t("con.empty")}</Empty></Card> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((c) => {
+      {list.length === 0 ? <Card><Empty>{t("con.empty")}</Empty></Card> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map(({ policy: c, contract }, i) => {
         const end = growth(c, now)?.at(-1), balance = Number(c.details?.balance ?? 0);
         return (
-          <button key={c.id} type="button" className={tile} onClick={() => open(c)}>
-            <span className="text-[12.5px] font-semibold text-brand-deep dark:text-brand-lite">{isPension(c) && c.details?.pension_type ? tx("o.pension_type." + c.details.pension_type) : tx("cat." + c.category)}</span>
+          <button key={i} type="button" className={tile} onClick={() => open({ policy: c, contract })}>
+            <span className="text-[12.5px] font-semibold text-brand-deep dark:text-brand-lite">{policyName(c)}</span>
             <span className="font-head text-[15px] font-bold leading-tight">{c.name}</span>
             <span className="text-[12.5px] text-fg-soft">{c.provider}</span><Place c={c} />
             <span className="mt-auto flex items-end justify-between gap-3 pt-1">
@@ -136,7 +136,7 @@ function SavingCard({ list, open }: { list: Placed[]; open: (c: Placed) => void 
           </button>
         );
       })}</div>}
-      {list.some((c) => growth(c, now)) && <p className="m-0 mt-2 text-[12.5px] text-fg-soft">{t("rv.laterHint")}</p>}
+      {list.some((x) => growth(x.policy, now)) && <p className="m-0 mt-2 text-[12.5px] text-fg-soft">{t("rv.laterHint")}</p>}
     </section>
   );
 }
@@ -185,7 +185,7 @@ function Details({ open, onClose }: { open: Open | null; onClose: () => void }) 
   if (!open) return null;
   const { policy: p, contract: c } = open, combi = isPart(c);
   return (
-    <Modal open wide onClose={onClose} title={combi ? [tx("cat." + p.category), c.name].join(" · ") : c.name}
+    <Modal open wide onClose={onClose} title={combi ? [policyName(p), c.name].join(" · ") : c.name}
       footer={<><Link to={c.link} className="inline-flex items-center gap-1 px-2 text-[12.5px] font-semibold text-brand-deep dark:text-brand-lite">{t("rv.contract")} <ArrowRight size={14} /></Link><Button onClick={onClose}>{t("close")}</Button></>}>
       <div className="flex flex-col gap-4">
         <dl className="m-0">
@@ -195,7 +195,7 @@ function Details({ open, onClose }: { open: Open | null; onClose: () => void }) 
           {c.contact.name && <KV label={t("c.contact")}>{c.contact.name}</KV>}
           {!!c.links?.length && <KV label={t("c.documents")}><span className="flex flex-col items-start gap-1">{c.links.map((l, i) => <DocAnchor key={i} link={l} />)}</span></KV>}
         </dl>
-        {c.kind === "insurance" ? <Policy c={p} title={t("c.coverages")} share={combi ? p.amount_cents : 0} /> : <Retirement c={c} />}
+        {p.kind === "insurance" ? <Policy c={p} title={t("c.coverages")} share={combi ? p.amount_cents : 0} /> : <Retirement c={p} share={combi ? p.amount_cents : 0} rider={rider(c)} />}
       </div>
     </Modal>
   );

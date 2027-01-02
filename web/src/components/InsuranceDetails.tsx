@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type { Benefits, Contract, Coverage, Details } from "../lib/api";
 import { limitText, money, percent, today } from "../lib/format";
 import { t, tx } from "../lib/i18n";
-import { detailKey, detailsOf, fullDisability, policies, projection, type Detail } from "../lib/insurance";
+import { detailKey, detailsOf, fullDisability, isPension, policies, projection, type Detail } from "../lib/insurance";
 import { Button, Card, Check, Field, KV, MoneyInput } from "./ui";
 
 const label = (key: string) => tx("d." + key);
@@ -62,9 +62,12 @@ export function DetailList({ c }: { c: Contract }) {
   </>;
 }
 
+/** What a policy or a part is called by its kind; a pension plan by its type. */
+export const policyName = (c: Contract) => (isPension(c) && c.details?.pension_type ? tx("o.pension_type." + c.details.pension_type) : tx("cat." + c.category));
+
 /** The most important amount of a policy, for the list. */
 export function headline(c: Contract): string {
-  if (c.category === "combi") return policies(c).map((p) => tx("cat." + p.category)).join(" + ");
+  if (c.category === "combi") return policies(c).map(policyName).join(" + ");
   const d = c.details ?? {};
   const x = detailsOf(c.category, d).find(({ key, type }) => type === "amount" && d[key]);
   return x ? `${label(x.key)}: ${money(Number(d[x.key]), Number(d[x.key]) % 100 === 0)}` : "";

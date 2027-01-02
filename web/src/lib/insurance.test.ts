@@ -3,7 +3,7 @@ import type { Contract } from "./api";
 import { people } from "./contacts";
 import { de } from "./de";
 import { limitText } from "./format";
-import { cleanContract, cleanDetails, DETAILS, detailsOf, fullDisability, policies, projection } from "./insurance";
+import { cleanContract, cleanDetails, DETAILS, detailsOf, fullDisability, isPension, policies, projection, rider, savings, withoutSavings } from "./insurance";
 import { newContract, newPart } from "./records";
 
 const make = (category: string, details: Contract["details"], more: Partial<Contract> = {}): Contract => ({ ...newContract("insurance"), category, details, ...more });
@@ -59,4 +59,22 @@ test("accident sum and typed limits", () => {
   expect(fullDisability({ base_sum: 10000000, progression: 22500 })).toBe(22500000);
   expect(limitText("50000").replace(/\s/g, " ")).toBe("50.000 €");
   for (const s of ["", "50 Mio. €", "90 %", "unbegrenzt"]) expect(limitText(s)).toBe(s);
+});
+
+test("pension plan with disability cover in one contract", () => {
+  const c = cleanContract(make("combi", {}, { id: "c", name: "Rürup mit BU", interval: 1, parts: [
+    { ...newPart("retirement"), amount_cents: 20000, insured: "x", details: { pension_type: "ruerup", tax_rate: 4200, sum: 1 } },
+    { ...newPart("disability"), amount_cents: 8000, details: { pension: 200000 } },
+  ] }));
+  expect(c.amount_cents).toBe(28000);
+  expect(c.parts![0]).toMatchObject({ insured: "", details: { pension_type: "ruerup", tax_rate: 4200 } });
+  expect(policies(c).map((p) => p.kind)).toEqual(["saving", "insurance"]);
+  expect(policies(c).map(isPension)).toEqual([true, false]);
+  expect(withoutSavings(c).amount_cents).toBe(8000);
+  expect(rider(c)).toBe(96000);
+  const etf = { ...newContract("saving"), name: "ETF" };
+  expect(savings([c, etf, make("disability", {}), newContract("expense")]).map((x) => [x.policy.name, x.policy.amount_cents, x.contract.name])).toEqual([["Rürup mit BU", 20000, "Rürup mit BU"], ["ETF", 0, "ETF"]]);
+  // a plain contract stays as it is
+  expect(withoutSavings({ ...etf, amount_cents: 5 }).amount_cents).toBe(5);
+  expect(rider(make("disability", {}, { amount_cents: 5 }))).toBe(0);
 });

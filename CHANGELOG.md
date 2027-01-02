@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
+### Added
+- **Pension plans in combined contracts,** for example Rürup with disability cover: one payment, one term, one contact. The share
+  of the pension plan counts as saving, the rest as insurance, in the monthly plan, the dashboard and the lists.
+- Rürup: the tax savings include the disability cover in the same contract if more than half of the payment goes into the pension.
+
+### Fixed
+- Pension savings account and Riester under the new rules: whoever is subsidised only through their spouse gets at most €175 basic
+  allowance, and both allowances follow from the spouse's payments. New fields for this in the contract.
+- Allowances in the first and last year of a contract are no longer cut by months. They follow from what is paid in that year.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

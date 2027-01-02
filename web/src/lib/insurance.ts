@@ -61,6 +61,7 @@ export const DETAILS: Record<string, readonly Detail[]> = {
     { key: "income", type: "amount", when: ["pension_type", "riester"] }, { key: "children", type: "number", when: ["pension_type", "riester", "depot"] },
     { key: "children_until", type: "year", when: ["pension_type", "riester", "depot"] },
     { key: "older_children", type: "number", when: ["pension_type", "riester"] }, { key: "new_rules", type: "yes", when: ["pension_type", "riester"] },
+    { key: "via_partner", type: "yes", when: ["pension_type", "riester", "depot"] }, { key: "partner_payment", type: "amount", when: ["via_partner", "1"] },
     { key: "tax_rate", type: "percent", when: ["pension_type", "ruerup"] }, { key: "employer_share", type: "amount", when: ["pension_type", "company"] },
     { key: "payout_guaranteed", type: "amount", when: ["pension_type", "depot", "riester", "company", "private"] },
     { key: "pension_guaranteed", type: "amount", when: lifelong }, { key: "pension_expected", type: "amount", when: lifelong },
@@ -79,7 +80,12 @@ export const DETAILS: Record<string, readonly Detail[]> = {
 };
 
 /** The fields that fit the category and the choices made so far. */
-export const detailsOf = (category: string, d: Details) => (DETAILS[category] ?? []).filter(({ when }) => !when || when.slice(1).includes(String(d[when[0]] ?? "")));
+export function detailsOf(category: string, d: Details): readonly Detail[] {
+  const all = DETAILS[category] ?? [];
+  // a field also goes when the one it depends on goes
+  const fits = ({ when }: Detail): boolean => !when || (when.slice(1).includes(String(d[when[0]] ?? "")) && all.every((x) => x.key !== when[0] || fits(x)));
+  return all.filter(fits);
+}
 
 /** "Other" exists as an insurance and as an investment. */
 export const detailKey = (c: { kind?: string; category: string }) => (c.kind === "saving" && c.category === "other" ? "other_saving" : c.category);
@@ -94,19 +100,29 @@ export function cleanDetails(c: Benefits & { kind?: string }): Details {
 export function cleanContract(c: Contract): Contract {
   if (c.kind !== "insurance") return { ...c, details: c.kind === "saving" ? cleanDetails(c) : {}, parts: [] };
   if (c.category !== COMBI) return { ...c, details: cleanDetails(c), parts: [] };
-  const parts = (c.parts ?? []).map((p) => ({ ...p, details: cleanDetails(p) }));
+  const parts = (c.parts ?? []).map((p) => ({ ...p, details: cleanDetails(p), ...(p.category === "retirement" && { deductible_cents: 0, insured: "", coverages: [] }) }));
   return { ...c, amount_cents: partsTotal(c) || c.amount_cents, deductible_cents: 0, insured: "", coverages: [], details: {}, parts };
 }
 
-/** A savings contract for old age. */
+/** A savings contract for old age, or such a part of a combined contract. */
 export const isPension = (c: Contract) => c.kind === "saving" && c.category === "retirement";
 
 export const COMBI = "combi";
 /** Premium of a combined contract, 0 if it is not known per part. */
 export const partsTotal = (c: Contract) => (c.category === COMBI ? (c.parts ?? []).reduce((a, p) => a + p.amount_cents, 0) : 0);
 
-/** The single insurances of a contract: its parts, or the contract itself. */
-export const policies = (c: Contract): Contract[] => (c.category === COMBI ? (c.parts ?? []).map((p) => ({ ...c, ...p, parts: [] })) : [c]);
+/** The single insurances of a contract: its parts, or the contract itself. A pension plan among them counts as saving. */
+export const policies = <C extends Contract>(c: C): C[] => (c.category === COMBI ? (c.parts ?? []).map((p) => ({ ...c, ...p, kind: p.category === "retirement" ? "saving" as const : c.kind, parts: [] })) : [c]);
+
+/** What is saved or invested: savings contracts, and the pension plans inside combined ones. */
+export const savings = <C extends Contract>(contracts: C[]): { policy: C; contract: C }[] => contracts.flatMap((contract) =>
+  contract.kind === "saving" ? [{ policy: contract, contract }] : policies(contract).filter(isPension).map((p) => ({ policy: { ...p, name: p.name || contract.name }, contract })));
+
+/** A combined contract without the part of the payment that is saved. */
+export const withoutSavings = <C extends Contract>(c: C): C => ({ ...c, amount_cents: c.amount_cents - (c.category === COMBI ? policies(c).filter(isPension).reduce((a, p) => a + p.amount_cents, 0) : 0) });
+
+/** What a combined contract costs per year for the disability cover that comes with the pension plan. */
+export const rider = (c: Contract) => (c.category === COMBI ? policies(c).filter((p) => p.category === "disability").reduce((a, p) => a + perYear(p), 0) : 0);
 
 export interface ProjectionRow { year: number; premium: number; pension: number; total: number }
 

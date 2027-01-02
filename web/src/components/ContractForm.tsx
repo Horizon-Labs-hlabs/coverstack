@@ -21,6 +21,7 @@ export function ContractForm({ initial, onClose }: { initial: Contract; onClose:
   const ins = c.kind === "insurance", income = c.kind === "income";
   const num = (v: string, max: number) => Math.min(max, Math.max(0, Math.trunc(Number(v) || 0)));
   const combi = c.category === COMBI, parts = c.parts ?? [], sum = partsTotal(c);
+  const split = combi && parts.some((p) => p.category === "retirement"); // only with the shares it is clear what is saved
   const part = (i: number, p: Partial<Part>) => set({ parts: parts.map((x, k) => (k === i ? { ...x, ...p } : x)) });
   // Turning it back into a single insurance must not drop anything that was entered.
   const locked = combi && parts.length > 1 && (initial.category === COMBI || parts.slice(1).some((p) => p.name || p.amount_cents || p.insured || p.deductible_cents || p.coverages.length || Object.keys(p.details ?? {}).length));
@@ -69,10 +70,10 @@ export function ContractForm({ initial, onClose }: { initial: Contract; onClose:
               <div className="mb-3 flex items-center justify-between gap-2"><b className="font-head text-[13.5px]">{i + 1}. {p.name || tx("cat." + p.category)}</b>
                 {parts.length > 1 && <Button size="sm" variant="ghost" aria-label={`${t("remove")}: ${p.name || tx("cat." + p.category)}`} icon={<Trash2 size={15} />} onClick={() => set({ parts: parts.filter((_, k) => k !== i) })} />}</div>
               <div className="grid gap-3.5 sm:grid-cols-2">
-                <Field label={t("category")}><select className="input" value={p.category} onChange={(e) => part(i, { category: e.target.value })}>{CATEGORIES.insurance.filter((k) => k !== COMBI).map((k) => <option key={k} value={k}>{tx("cat." + k)}</option>)}</select></Field>
+                <Field label={t("category")}><select className="input" value={p.category} onChange={(e) => part(i, { category: e.target.value })}>{[...CATEGORIES.insurance.filter((k) => k !== COMBI), "retirement"].map((k) => <option key={k} value={k}>{tx("cat." + k)}</option>)}</select></Field>
                 <Field label={`${t("name")} (${t("optional")})`}><input className="input" maxLength={120} value={p.name} onChange={(e) => part(i, { name: e.target.value })} /></Field>
-                <Field label={`${t("cb.share")} (${t("optional")})`}><MoneyInput value={p.amount_cents} onChange={(v) => part(i, { amount_cents: v })} /></Field>
-                <BenefitFields value={p} onChange={(x) => part(i, x)} />
+                <Field label={split ? t("cb.share") : `${t("cb.share")} (${t("optional")})`} hint={split && t("cb.split")}><MoneyInput required={split} value={p.amount_cents} onChange={(v) => part(i, { amount_cents: v })} /></Field>
+                {p.category === "retirement" ? <DetailFields category={p.category} value={p.details ?? {}} onChange={(details) => part(i, { details })} /> : <BenefitFields value={p} onChange={(x) => part(i, x)} />}
               </div>
             </fieldset>
           ))}

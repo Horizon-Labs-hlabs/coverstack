@@ -5,7 +5,7 @@ import { newContract, newPart } from "./records";
 import { COVER, cover, wealth } from "./review";
 
 test("insurance by area, parts of a combined contract on their own", () => {
-  const combi = { ...newContract("insurance"), category: "combi", name: "Familie", provider: "Muster", parts: [newPart("accident"), newPart("liability")] };
+  const combi = { ...newContract("insurance"), category: "combi", name: "Familie", provider: "Muster", parts: [newPart("accident"), newPart("liability"), newPart("retirement")] };
   const bu = { ...newContract("insurance"), category: "disability", name: "BU" };
   const list = cover([combi, bu, { ...newContract("saving") }]);
   const area = (a: string) => list.find((x) => x.area === a)!;

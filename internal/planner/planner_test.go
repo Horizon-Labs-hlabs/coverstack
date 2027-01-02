@@ -272,7 +272,7 @@ func TestValidate(t *testing.T) {
 		c := Contract{Kind: Saving, Category: category, Name: "Rente", Interval: 1, FirstDue: d("2027-01-01"), Details: details}
 		return c.Validate()
 	}
-	if err := pension(Retirement, map[string]any{"pension_type": "depot", "start_year": 2055.0, "children": 2.0}); err != nil {
+	if err := pension(Retirement, map[string]any{"pension_type": "depot", "start_year": 2055.0, "children": 2.0, "via_partner": 1.0, "partner_payment": 180000.0}); err != nil {
 		t.Error(err)
 	}
 	for category, details := range map[string]map[string]any{"etf": {"isin": "IE0000000000", "cost": 20.0, "goal_year": 2040.0}, "savings": {"interest": 200.0}, "building_society": {"target_sum": 5000000.0, "min_share": 4000.0}, "other": {"goal": 1.0}} {
@@ -298,6 +298,10 @@ func TestValidate(t *testing.T) {
 	if err := c.Validate(); err != nil || c.AmountCents != 5900 {
 		t.Errorf("combined contract: %v %+v", err, c)
 	}
+	c = bundle(Part{Category: Retirement, AmountCents: 20000, Details: map[string]any{"pension_type": "ruerup", "tax_rate": 4200.0}}, Part{Category: "disability", AmountCents: 8000, Details: map[string]any{"pension": 200000.0}})
+	if err := c.Validate(); err != nil || c.AmountCents != 28000 {
+		t.Errorf("pension with disability cover: %v %+v", err, c)
+	}
 	plain := ok()
 	plain.Parts = []Part{{Category: "household"}}
 	for name, c := range map[string]Contract{
@@ -319,6 +323,26 @@ func TestValidate(t *testing.T) {
 	a.IBAN = "DE89370400440532013001"
 	if a.Validate() == nil {
 		t.Fatal("wrong check digit accepted")
+	}
+}
+
+func TestPensionInCombinedContract(t *testing.T) {
+	c := Contract{ID: "c", Kind: Insurance, Category: Combi, Name: "Rürup mit BU", Interval: 1, FirstDue: d("2027-01-01"),
+		Parts:      []Part{{Category: Retirement, AmountCents: 20000}, {Category: "disability", AmountCents: 8000}},
+		Exceptions: []Exception{{Month: "2027-02", AmountCents: 14000}, {Month: "2027-03", AmountCents: 0}}}
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for i, m := range Forecast(&Ledger{Contracts: []Contract{c}}, nil, d("2027-01-01"), 4) {
+		want := [][3]int64{{8000, 20000, -28000}, {4000, 10000, -14000}, {0, 0, 0}, {8000, 20000, -28000}}[i]
+		if got := [3]int64{m.Insurance, m.Saving, m.Net}; got != want || len(m.Bookings) != 1 {
+			t.Errorf("%s: got %v, want %v", m.Month, got, want)
+		}
+	}
+	shared := Shared{ID: "s", Name: "Zuhause", Weights: map[string]int{"a": 1, "b": 3}, Contracts: []Contract{c}}
+	m := Forecast(&Ledger{User: "a", Shared: []Shared{shared}}, nil, d("2027-01-01"), 1)[0]
+	if m.Insurance != 2000 || m.Saving != 5000 {
+		t.Errorf("shared: %+v", m)
 	}
 }
 
